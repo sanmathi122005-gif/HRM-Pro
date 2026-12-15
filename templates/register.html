@@ -1,0 +1,120 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRM Pro | Admin Registration</title>
+    <style>
+        * { box-sizing: border-box; font-family: Arial, sans-serif; }
+        body {
+            margin: 0; min-height: 100vh; display: flex;
+            justify-content: center; align-items: center;
+            background: linear-gradient(135deg, #1e3a8a, #6366f1);
+            padding: 20px;
+        }
+        .container {
+            width: 100%; max-width: 450px; background: white;
+            padding: 35px; border-radius: 15px;
+            box-shadow: 0 15px 40px rgba(0,0,0,.2);
+        }
+        .logo { text-align: center; margin-bottom: 22px; }
+        .logo h1 { color: #312e81; margin: 0 0 8px; }
+        .logo p { color: #64748b; font-size: 14px; }
+        h2 { text-align: center; color: #1e293b; margin-bottom: 22px; }
+        .form-group { margin-bottom: 17px; }
+        label { display: block; margin-bottom: 8px; color: #334155; font-weight: bold; }
+        input {
+            width: 100%; padding: 13px; border: 1px solid #cbd5e1;
+            border-radius: 7px; font-size: 15px; outline: none;
+        }
+        input:focus { border-color: #4f46e5; }
+        .password-wrapper { position: relative; }
+        .password-wrapper input { padding-right: 48px; }
+        .toggle {
+            position: absolute; right: 10px; top: 50%;
+            transform: translateY(-50%); border: 0;
+            background: transparent; cursor: pointer; font-size: 18px;
+        }
+        .submit-btn {
+            width: 100%; padding: 14px; border: 0; border-radius: 7px;
+            background: #4f46e5; color: white; font-size: 16px;
+            font-weight: bold; cursor: pointer; margin-top: 5px;
+        }
+        .submit-btn:hover { background: #3730a3; }
+        .links { text-align: center; margin-top: 20px; font-size: 14px; line-height: 2; color: #64748b; }
+        a { color: #4f46e5; text-decoration: none; font-weight: bold; }
+        a:hover { text-decoration: underline; }
+        .message { padding: 11px; margin-bottom: 14px; border-radius: 6px; text-align: center; font-size: 14px; }
+        .success { background: #dcfce7; color: #166534; }
+        .error, .danger { background: #fee2e2; color: #991b1b; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <div class="logo">
+        <h1>HRM Pro</h1>
+        <p>Human Resource Management System</p>
+    </div>
+
+    <h2>Create Admin Account</h2>
+
+    {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+            <div class="message {{ category }}">{{ message }}</div>
+        {% endfor %}
+    {% endwith %}
+
+    <form action="{{ url_for('register') }}" method="POST">
+        <div class="form-group">
+            <label for="username">Username</label>
+            <input type="text" id="username" name="username"
+                   placeholder="Create a username"
+                   autocomplete="username" required>
+        </div>
+
+        <div class="form-group">
+            <label for="password">Password</label>
+            <div class="password-wrapper">
+                <input type="password" id="password" name="password"
+                       placeholder="Minimum 8 characters"
+                       minlength="8" autocomplete="new-password" required>
+                <button type="button" class="toggle"
+                        onclick="togglePassword('password', this)">👁</button>
+            </div>
+        </div>
+
+        <div class="form-group">
+            <label for="confirm_password">Confirm Password</label>
+            <div class="password-wrapper">
+                <input type="password" id="confirm_password"
+                       name="confirm_password"
+                       placeholder="Re-enter your password"
+                       minlength="8" autocomplete="new-password" required>
+                <button type="button" class="toggle"
+                        onclick="togglePassword('confirm_password', this)">👁</button>
+            </div>
+        </div>
+
+        <button type="submit" class="submit-btn">Create Admin Account</button>
+    </form>
+
+    <div class="links">
+        Already have an admin account?
+        <a href="{{ url_for('login') }}">Admin Login</a>
+        <br>
+        Employee?
+        <a href="{{ url_for('employee_login') }}">Employee Login</a>
+    </div>
+</div>
+
+<script>
+function togglePassword(id, button) {
+    const field = document.getElementById(id);
+    field.type = field.type === "password" ? "text" : "password";
+    button.textContent = field.type === "password" ? "👁" : "🙈";
+}
+</script>
+</body>
+</html>

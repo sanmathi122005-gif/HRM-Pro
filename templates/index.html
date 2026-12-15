@@ -267,7 +267,7 @@
                             <select id="attendanceStatus" required>
                                 <option value="Present">Present</option>
                                 <option value="Absent">Absent</option>
-                                <option value="Half Day">Half Day</option>
+                                <option value="Late">Late</option>
                             </select>
                         </div>
 
@@ -476,19 +476,52 @@
             <div class="content-card report-card">
                 <div class="report-icon">▧</div>
                 <h2>HR Reports</h2>
-                <p>Export the employee directory for documentation and analysis.</p>
-                <button class="primary-btn" onclick="exportReport()">Download Employee Report (CSV)</button>
+                <p>Download individual HR and payroll reports in PDF format.</p>
             </div>
 
             <div class="content-card">
                 <h3>Available Reports</h3>
+                <p>Select the report you want to download.</p>
+
                 <div class="report-list">
-                    <div><span>♙</span> Employee Information Report</div>
-                    <div><span>◷</span> Attendance Records</div>
-                    <div><span>▤</span> Leave Management Records</div>
-                    <div><span>₹</span> Payroll Records</div>
+
+                    <div>
+                        <span>♙</span>
+                        Employee Information Report
+                        <button type="button" class="primary-btn"
+                            onclick="downloadPDFReport('employees')">
+                            Download PDF
+                        </button>
+                    </div>
+
+                    <div>
+                        <span>◷</span>
+                        Attendance Records Report
+                        <button type="button" class="primary-btn"
+                            onclick="downloadPDFReport('attendance')">
+                            Download PDF
+                        </button>
+                    </div>
+
+                    <div>
+                        <span>▤</span>
+                        Leave Management Report
+                        <button type="button" class="primary-btn"
+                            onclick="downloadPDFReport('leaves')">
+                            Download PDF
+                        </button>
+                    </div>
+
+                    <div>
+                        <span>₹</span>
+                        Payroll Records Report
+                        <button type="button" class="primary-btn"
+                            onclick="downloadPDFReport('payroll')">
+                            Download PDF
+                        </button>
+                    </div>
+
                 </div>
-                <p class="report-note">Employee CSV export is currently available. Other report exports can be added as an enhancement.</p>
             </div>
 
         </section>
