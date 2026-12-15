@@ -1,0 +1,505 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HRM Pro | Human Resource Management</title>
+    <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+        <div class="brand">
+            <div class="brand-icon">H</div>
+            <div>
+                <h2>HRM Pro</h2>
+                <p>Human Resource System</p>
+            </div>
+        </div>
+
+        <div class="menu-title">MAIN MENU</div>
+
+        <nav>
+            <a href="#" class="nav-link active" data-section="dashboard">
+                <span>▦</span> Dashboard
+            </a>
+            <a href="#" class="nav-link" data-section="employees">
+                <span>♙</span> Employees
+            </a>
+            <a href="#" class="nav-link" data-section="attendance">
+                <span>◷</span> Attendance
+            </a>
+            <a href="#" class="nav-link" data-section="leaves">
+                <span>▤</span> Leave Management
+            </a>
+            <a href="#" class="nav-link" data-section="payroll">
+                <span>₹</span> Payroll
+            </a>
+            <a href="#" class="nav-link" data-section="reports">
+                <span>▧</span> Reports
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="admin-avatar">A</div>
+            <div>
+                <strong>Administrator</strong>
+                <small>HR Manager</small>
+            </div>
+        </div>
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1 id="pageTitle">Dashboard</h1>
+                <p>Manage your workforce efficiently</p>
+            </div>
+            <div class="topbar-right">
+                <span class="online-status">● System Online</span>
+                <div class="profile-circle">A</div>
+            </div>
+        </header>
+
+        <div id="message" class="toast"></div>
+
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="page-section active-section">
+
+            <div class="welcome-banner">
+                <div>
+                    <h2>Welcome to HRM Pro!</h2>
+                    <p>Your complete employee and payroll management workspace.</p>
+                </div>
+                <div class="welcome-icon">HR</div>
+            </div>
+
+            <div class="stats-grid">
+
+                <div class="stat-card">
+                    <div class="stat-icon purple">♙</div>
+                    <div>
+                        <p>Total Employees</p>
+                        <h2 id="employeeCount">0</h2>
+                        <small>Registered employees</small>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">✓</div>
+                    <div>
+                        <p>Present Today</p>
+                        <h2 id="presentCount">0</h2>
+                        <small>Attendance records</small>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange">▤</div>
+                    <div>
+                        <p>Pending Leaves</p>
+                        <h2 id="pendingCount">0</h2>
+                        <small>Awaiting approval</small>
+                    </div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon blue">₹</div>
+                    <div>
+                        <p>Monthly Payroll</p>
+                        <h2 id="payrollTotal">₹0</h2>
+                        <small>Current month total</small>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>HR Management Overview</h3>
+                        <p>Manage the essential activities of your organization.</p>
+                    </div>
+                </div>
+
+                <div class="quick-grid">
+                    <button onclick="showSection('employees')">+ Add Employee</button>
+                    <button onclick="showSection('attendance')">Mark Attendance</button>
+                    <button onclick="showSection('leaves')">Review Leaves</button>
+                    <button onclick="showSection('payroll')">Generate Payroll</button>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- EMPLOYEES -->
+        <section id="employees" class="page-section">
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Employee Management</h3>
+                        <p>Add, update and manage employee information.</p>
+                    </div>
+                </div>
+
+                <form id="employeeForm">
+
+                    <input type="hidden" id="employeeId">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Employee Name *</label>
+                            <input type="text" id="empName" placeholder="Enter employee name" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Email Address</label>
+                            <input type="email" id="empEmail" placeholder="employee@email.com">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="text" id="empPhone" placeholder="Enter phone number">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Department</label>
+                            <select id="empDepartment">
+                                <option value="">Select Department</option>
+                                <option>Human Resources</option>
+                                <option>Finance</option>
+                                <option>Information Technology</option>
+                                <option>Marketing</option>
+                                <option>Sales</option>
+                                <option>Operations</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Designation</label>
+                            <input type="text" id="empDesignation" placeholder="Enter designation">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Basic Salary (₹) *</label>
+                            <input type="number" id="empSalary" min="0" step="0.01" placeholder="Enter salary" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Joining Date</label>
+                            <input type="date" id="empJoining">
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="primary-btn" id="employeeSubmit">Add Employee</button>
+                        <button type="button" class="secondary-btn" id="cancelEdit" onclick="resetEmployeeForm()">Clear</button>
+                    </div>
+
+                </form>
+            </div>
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Employee Directory</h3>
+                        <p>List of all registered employees.</p>
+                    </div>
+                    <input type="search" id="employeeSearch" class="search-box" placeholder="Search employees...">
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Department</th>
+                                <th>Designation</th>
+                                <th>Salary</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="employeeTable">
+                            <tr><td colspan="6" class="empty">No employees found.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ATTENDANCE -->
+        <section id="attendance" class="page-section">
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Attendance Management</h3>
+                        <p>Record and monitor employee attendance.</p>
+                    </div>
+                </div>
+
+                <form id="attendanceForm">
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Select Employee *</label>
+                            <select id="attendanceEmployee" required>
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Attendance Date *</label>
+                            <input type="date" id="attendanceDate" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Attendance Status *</label>
+                            <select id="attendanceStatus" required>
+                                <option value="Present">Present</option>
+                                <option value="Absent">Absent</option>
+                                <option value="Half Day">Half Day</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="primary-btn">Save Attendance</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Attendance Records</h3>
+                        <p>Employee attendance history.</p>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="attendanceTable">
+                            <tr><td colspan="3" class="empty">No attendance records found.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- LEAVE MANAGEMENT -->
+        <section id="leaves" class="page-section">
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Leave Management</h3>
+                        <p>Submit and manage employee leave requests.</p>
+                    </div>
+                </div>
+
+                <form id="leaveForm">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Select Employee *</label>
+                            <select id="leaveEmployee" required>
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Leave Type *</label>
+                            <select id="leaveType" required>
+                                <option value="Casual Leave">Casual Leave</option>
+                                <option value="Sick Leave">Sick Leave</option>
+                                <option value="Earned Leave">Earned Leave</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>From Date *</label>
+                            <input type="date" id="leaveFrom" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>To Date *</label>
+                            <input type="date" id="leaveTo" required>
+                        </div>
+
+                        <div class="form-group full-width">
+                            <label>Reason</label>
+                            <textarea id="leaveReason" placeholder="Enter reason for leave"></textarea>
+                        </div>
+
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="primary-btn">Submit Leave Request</button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Leave Requests</h3>
+                        <p>Review and approve employee leave applications.</p>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Leave Type</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="leaveTable">
+                            <tr><td colspan="7" class="empty">No leave requests found.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- PAYROLL -->
+        <section id="payroll" class="page-section">
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Payroll Management</h3>
+                        <p>Calculate and generate employee salary records.</p>
+                    </div>
+                </div>
+
+                <form id="payrollForm">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Select Employee *</label>
+                            <select id="payrollEmployee" required>
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Payroll Month *</label>
+                            <input type="month" id="payMonth" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Allowance (₹)</label>
+                            <input type="number" id="allowance" min="0" value="0">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Deduction (₹)</label>
+                            <input type="number" id="deduction" min="0" value="0">
+                        </div>
+
+                    </div>
+
+                    <div class="salary-note">
+                        <strong>Salary Calculation:</strong>
+                        Net Salary = Basic Salary + Allowance − Deduction
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" class="primary-btn">Generate Payroll</button>
+                    </div>
+
+                </form>
+            </div>
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Payroll Records</h3>
+                        <p>Generated employee salary details.</p>
+                    </div>
+                </div>
+
+                <div class="table-wrapper">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Month</th>
+                                <th>Basic Salary</th>
+                                <th>Allowance</th>
+                                <th>Deduction</th>
+                                <th>Net Salary</th>
+                            </tr>
+                        </thead>
+                        <tbody id="payrollTable">
+                            <tr><td colspan="6" class="empty">No payroll records found.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- REPORTS -->
+        <section id="reports" class="page-section">
+
+            <div class="content-card report-card">
+                <div class="report-icon">▧</div>
+                <h2>HR Reports</h2>
+                <p>Export the employee directory for documentation and analysis.</p>
+                <button class="primary-btn" onclick="exportReport()">Download Employee Report (CSV)</button>
+            </div>
+
+            <div class="content-card">
+                <h3>Available Reports</h3>
+                <div class="report-list">
+                    <div><span>♙</span> Employee Information Report</div>
+                    <div><span>◷</span> Attendance Records</div>
+                    <div><span>▤</span> Leave Management Records</div>
+                    <div><span>₹</span> Payroll Records</div>
+                </div>
+                <p class="report-note">Employee CSV export is currently available. Other report exports can be added as an enhancement.</p>
+            </div>
+
+        </section>
+
+        <footer class="footer">
+            HRM Pro | Human Resource and Payroll Management System
+        </footer>
+
+    </main>
+</div>
+
+<script src="/static/script.js"></script>
+</body>
+</html>

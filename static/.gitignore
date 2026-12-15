@@ -1,0 +1,15 @@
+
+# Python files
+__pycache__/
+*.py[cod]
+
+# Virtual environments
+venv/
+.venv/
+
+# Environment and secret files
+.env
+
+# Backup files
+*.bak
+*backup*/
