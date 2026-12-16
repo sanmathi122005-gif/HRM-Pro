@@ -1,4 +1,3 @@
-
 import os
 import re
 import sqlite3
@@ -158,9 +157,6 @@ def init_db():
                 password TEXT NOT NULL
             )
         """)
-
-        # New table for employee login accounts.
-        # Existing employee records are not deleted or replaced.
 
         conn.execute("""
             CREATE TABLE IF NOT EXISTS employee_accounts (
@@ -801,7 +797,6 @@ def leaves():
 
     conn = get_db()
 
-    # EMPLOYEE: Submit a leave request.
     if request.method == "POST":
 
         data = request.get_json() or {}
@@ -825,11 +820,8 @@ def leaves():
                     "error": "To date cannot be earlier than from date."
                 }), 400
 
-            # Employees can only apply for themselves.
             if session.get("role") == "employee":
                 employee_id = session["employee_id"]
-
-            # Admin can submit a request on behalf of an employee.
             else:
                 employee_id = int(data["employee_id"])
 
@@ -862,7 +854,6 @@ def leaves():
         finally:
             conn.close()
 
-    # ADMIN: View all leave requests.
     if session.get("role") == "admin":
 
         try:
@@ -879,7 +870,6 @@ def leaves():
         finally:
             conn.close()
 
-    # EMPLOYEE: View only their own leave requests.
     try:
         records = conn.execute("""
             SELECT *
@@ -1100,8 +1090,6 @@ def employee_me():
             return jsonify({"error": "Employee record not found."}), 404
 
         record = dict(employee)
-
-        # Display ID for the user interface.
         record["employee_code"] = f"EMP-{record['id']}"
 
         return jsonify({"employee": record})
@@ -1540,6 +1528,20 @@ def download_report(report_type):
 
 
 # ==================================================
+# APPLICATION VERSION / HEALTH CHECK
+# ==================================================
+
+@app.route("/health")
+def health():
+    return jsonify({
+        "application": "HRM Pro",
+        "version": "2026.12.16",
+        "database": str(DB.resolve()),
+        "status": "running"
+    })
+
+
+# ==================================================
 # APPLICATION START
 # ==================================================
 
@@ -1547,8 +1549,12 @@ if __name__ == "__main__":
 
     init_db()
 
+    print("\nHRM Pro Updated Build 16-12-2026")
+    print(f"Database in use: {DB.resolve()}")
+    print("Open in Chrome: http://127.0.0.1:5001/")
     app.run(
         host="127.0.0.1",
         port=5001,
-        debug=True
+        debug=True,
+        use_reloader=False
     )

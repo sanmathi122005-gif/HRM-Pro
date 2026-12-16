@@ -1,64 +1,171 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HRM Pro | Admin Login</title>
+
     <style>
-        * { box-sizing: border-box; font-family: Arial, sans-serif; }
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
         body {
-            margin: 0; min-height: 100vh; display: flex;
-            justify-content: center; align-items: center;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
             background: linear-gradient(135deg, #1e3a8a, #6366f1);
             padding: 20px;
         }
+
         .container {
-            width: 100%; max-width: 420px; background: white;
-            padding: 38px; border-radius: 15px;
+            width: 100%;
+            max-width: 420px;
+            background: white;
+            padding: 38px;
+            border-radius: 15px;
             box-shadow: 0 15px 40px rgba(0,0,0,.2);
         }
-        .logo { text-align: center; margin-bottom: 25px; }
-        .logo h1 { color: #312e81; margin: 0 0 8px; }
-        .logo p { color: #64748b; font-size: 14px; }
-        h2 { text-align: center; color: #1e293b; margin-bottom: 25px; }
-        .form-group { margin-bottom: 18px; }
-        label { display: block; margin-bottom: 8px; color: #334155; font-weight: bold; }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        .logo h1 {
+            color: #312e81;
+            margin: 0 0 8px;
+        }
+
+        .logo p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #1e293b;
+            margin-bottom: 25px;
+        }
+
+        .form-group {
+            margin-bottom: 18px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #334155;
+            font-weight: bold;
+        }
+
         input {
-            width: 100%; padding: 13px; border: 1px solid #cbd5e1;
-            border-radius: 7px; font-size: 15px; outline: none;
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+            outline: none;
         }
-        input:focus { border-color: #4f46e5; }
-        .password-wrapper { position: relative; }
-        .password-wrapper input { padding-right: 48px; }
+
+        input:focus {
+            border-color: #4f46e5;
+        }
+
+        .password-wrapper {
+            position: relative;
+        }
+
+        .password-wrapper input {
+            padding-right: 48px;
+        }
+
         .toggle {
-            position: absolute; right: 10px; top: 50%;
-            transform: translateY(-50%); border: 0;
-            background: transparent; cursor: pointer; font-size: 18px;
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            font-size: 18px;
         }
+
         .submit-btn {
-            width: 100%; padding: 14px; border: 0; border-radius: 7px;
-            background: #4f46e5; color: white; font-size: 16px;
-            font-weight: bold; cursor: pointer;
+            width: 100%;
+            padding: 14px;
+            border: 0;
+            border-radius: 7px;
+            background: #4f46e5;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
         }
-        .submit-btn:hover { background: #3730a3; }
-        .links { text-align: center; margin-top: 22px; font-size: 14px; line-height: 2; color: #64748b; }
-        a { color: #4f46e5; text-decoration: none; font-weight: bold; }
-        a:hover { text-decoration: underline; }
-        .message { padding: 11px; margin-bottom: 14px; border-radius: 6px; text-align: center; font-size: 14px; }
-        .success { background: #dcfce7; color: #166534; }
-        .error, .danger { background: #fee2e2; color: #991b1b; }
+
+        .submit-btn:hover {
+            background: #3730a3;
+        }
+
+        .links {
+            text-align: center;
+            margin-top: 22px;
+            font-size: 14px;
+            line-height: 2;
+            color: #64748b;
+        }
+
+        a {
+            color: #4f46e5;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .message {
+            padding: 11px;
+            margin-bottom: 14px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error, .danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
     </style>
 </head>
+
 <body>
 
 <div class="container">
+
     <div class="logo">
         <h1>HRM Pro</h1>
         <p>Human Resource Management System</p>
     </div>
 
     <h2>Admin Login</h2>
+
+    {% if success %}
+        <div class="message success">{{ success }}</div>
+    {% endif %}
+
+    {% if error %}
+        <div class="message error">{{ error }}</div>
+    {% endif %}
 
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
@@ -67,42 +174,82 @@
     {% endwith %}
 
     <form action="{{ url_for('login') }}" method="POST">
+
         <div class="form-group">
             <label for="username">Username</label>
-            <input type="text" id="username" name="username"
-                   placeholder="Enter your username"
-                   autocomplete="username" required>
+
+            <input
+                type="text"
+                id="username"
+                name="username"
+                placeholder="Enter your username"
+                autocomplete="username"
+                required
+            >
         </div>
 
         <div class="form-group">
             <label for="password">Password</label>
+
             <div class="password-wrapper">
-                <input type="password" id="password" name="password"
-                       placeholder="Enter your password"
-                       autocomplete="current-password" required>
-                <button type="button" class="toggle"
-                        onclick="togglePassword('password', this)">👁</button>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Enter your password"
+                    autocomplete="current-password"
+                    required
+                >
+
+                <button
+                    type="button"
+                    class="toggle"
+                    onclick="togglePassword('password', this)"
+                >👁</button>
             </div>
         </div>
 
-        <button type="submit" class="submit-btn">Login as Admin</button>
+        <button type="submit" class="submit-btn">
+            Login as Admin
+        </button>
+
     </form>
 
     <div class="links">
+
         First-time administrator?
-        <a href="{{ url_for('register') }}">Create Admin Account</a>
+        <a href="{{ url_for('register') }}">
+            Create Admin Account
+        </a>
+
         <br>
+
         Employee?
-        <a href="{{ url_for('employee_login') }}">Employee Login</a>
+        <a href="{{ url_for('employee_login') }}">
+            Employee Login
+        </a>
+
+        <br>
+
+        <a href="{{ url_for('portal') }}">
+            Back to Home
+        </a>
+
     </div>
+
 </div>
 
 <script>
 function togglePassword(id, button) {
     const field = document.getElementById(id);
-    field.type = field.type === "password" ? "text" : "password";
-    button.textContent = field.type === "password" ? "👁" : "🙈";
+
+    field.type =
+        field.type === "password" ? "text" : "password";
+
+    button.textContent =
+        field.type === "password" ? "👁" : "🙈";
 }
 </script>
+
 </body>
 </html>

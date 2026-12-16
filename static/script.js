@@ -1,40 +1,32 @@
-
 const API = "/api";
+const $ = id => document.getElementById(id);
 
 let employeesData = [];
 
-const $ = (id) => document.getElementById(id);
-
-
-// --------------------------------------------------
-// COMMON HELPERS
-// --------------------------------------------------
+// -----------------------------------------------------
+// COMMON FUNCTIONS
+// -----------------------------------------------------
 
 async function apiRequest(url, options = {}) {
     const response = await fetch(API + url, {
+        credentials: "same-origin",
         headers: {
-            "Content-Type": "application/json"
+            "Content-Type": "application/json",
+            ...(options.headers || {})
         },
         ...options
     });
 
-    let data = {};
-
-    try {
-        data = await response.json();
-    } catch {
-        data = {};
-    }
+    const data = await response.json().catch(() => ({}));
 
     if (!response.ok) {
         throw new Error(
-            data.error || data.message || "Something went wrong"
+            data.error || data.message || "Request failed."
         );
     }
 
     return data;
 }
-
 
 function escapeHTML(value) {
     return String(value ?? "").replace(/[&<>"']/g, char => ({
@@ -46,44 +38,53 @@ function escapeHTML(value) {
     })[char]);
 }
 
-
 function money(value) {
     return "₹" + Number(value || 0).toLocaleString("en-IN", {
         maximumFractionDigits: 2
     });
 }
 
-
 function showMessage(message, type = "success") {
     const box = $("message");
-
     if (!box) return;
 
     box.textContent = message;
-    box.className = "toast " + type;
+    box.className = "toast message " + type;
 
-    setTimeout(() => {
+    window.clearTimeout(showMessage.timer);
+
+    showMessage.timer = window.setTimeout(() => {
+        box.textContent = "";
         box.className = "toast";
-    }, 3000);
+    }, 3500);
 }
 
+function emptyRow(columns, message) {
+    return `
+        <tr>
+            <td colspan="${columns}" class="empty">
+                ${escapeHTML(message)}
+            </td>
+        </tr>
+    `;
+}
 
-// --------------------------------------------------
+// -----------------------------------------------------
 // NAVIGATION
-// --------------------------------------------------
+// -----------------------------------------------------
 
 function showSection(sectionId) {
     const selectedSection = $(sectionId);
-
     if (!selectedSection) return;
 
     document.querySelectorAll(".page-section").forEach(section => {
-        section.classList.remove("active-section");
+        section.classList.toggle(
+            "active-section",
+            section.id === sectionId
+        );
     });
 
-    selectedSection.classList.add("active-section");
-
-    document.querySelectorAll(".nav-link").forEach(link => {
+    document.querySelectorAll(".nav-link[data-section]").forEach(link => {
         link.classList.toggle(
             "active",
             link.dataset.section === sectionId
@@ -99,7 +100,9 @@ function showSection(sectionId) {
         reports: "Reports"
     };
 
-    $("pageTitle").textContent = titles[sectionId] || "Dashboard";
+    if ($("pageTitle")) {
+        $("pageTitle").textContent = titles[sectionId] || "Dashboard";
+    }
 
     if (sectionId === "dashboard") loadDashboard();
     if (sectionId === "employees") loadEmployees();
@@ -108,85 +111,40 @@ function showSection(sectionId) {
     if (sectionId === "payroll") loadPayroll();
 }
 
+window.showSection = showSection;
 
-document.querySelectorAll(".nav-link").forEach(link => {
-    link.addEventListener("click", event => {
-        event.preventDefault();
-        showSection(link.dataset.section);
-    });
-});
-
-
-// --------------------------------------------------
-// DASHBOARD
-// --------------------------------------------------
+// -----------------------------------------------------
+// DASHBOARD SUMMARY
+// -----------------------------------------------------
 
 async function loadDashboard() {
     try {
         const data = await apiRequest("/dashboard");
 
-        $("employeeCount").textContent = data.employees;
-        $("presentCount").textContent = data.present;
-        $("pendingCount").textContent = data.pending_leaves;
-        $("payrollTotal").textContent = money(data.payroll_total);
+        if ($("employeeCount")) {
+            $("employeeCount").textContent = data.employees ?? 0;
+        }
+
+        if ($("presentCount")) {
+            $("presentCount").textContent = data.present ?? 0;
+        }
+
+        if ($("pendingCount")) {
+            $("pendingCount").textContent = data.pending_leaves ?? 0;
+        }
+
+        if ($("payrollTotal")) {
+            $("payrollTotal").textContent = money(data.payroll_total);
+        }
 
     } catch (error) {
         showMessage(error.message, "error");
     }
 }
 
-
-// --------------------------------------------------
+// -----------------------------------------------------
 // EMPLOYEE MANAGEMENT
-// --------------------------------------------------
-
-async function loadEmployees() {
-    try {
-        employeesData = await apiRequest("/employees");
-
-        displayEmployees(employeesData);
-        updateEmployeeSelects();
-
-    } catch (error) {
-        showMessage(error.message, "error");
-    }
-}
-
-
-function displayEmployees(records) {
-    const table = $("employeeTable");
-
-    if (!records.length) {
-        table.innerHTML = `
-            <tr>
-                <td colspan="6" class="empty">No employees found.</td>
-            </tr>
-        `;
-        return;
-    }
-
-    table.innerHTML = records.map(emp => `
-        <tr>
-            <td>EMP-${emp.id}</td>
-            <td>${escapeHTML(emp.name)}</td>
-            <td>${escapeHTML(emp.department)}</td>
-            <td>${escapeHTML(emp.designation)}</td>
-            <td>${money(emp.basic_salary)}</td>
-            <td>
-                <button class="action-btn edit-btn"
-                    onclick="editEmployee(${emp.id})">
-                    Edit
-                </button>
-
-                <button class="action-btn delete-btn"
-                    onclick="deleteEmployee(${emp.id})">
-                    Delete
-                </button>
-            </td>
-        </tr>
-    `).join("");
-}
-
+// -----------------------------------------------------
 
 function updateEmployeeSelects() {
     const selectIds = [
@@ -197,7 +155,6 @@ function updateEmployeeSelects() {
 
     selectIds.forEach(id => {
         const select = $(id);
-
         if (!select) return;
 
         const oldValue = select.value;
@@ -206,24 +163,67 @@ function updateEmployeeSelects() {
             <option value="">Select Employee</option>
         `;
 
-        employeesData.forEach(emp => {
-            select.innerHTML += `
-                <option value="${emp.id}">
-                    ${escapeHTML(emp.name)} (EMP-${emp.id})
-                </option>
-            `;
+        employeesData.forEach(employee => {
+            const option = document.createElement("option");
+            option.value = employee.id;
+            option.textContent =
+                `${employee.name} (EMP-${employee.id})`;
+            select.appendChild(option);
         });
 
-        if (employeesData.some(emp => String(emp.id) === oldValue)) {
+        if (employeesData.some(
+            employee => String(employee.id) === oldValue
+        )) {
             select.value = oldValue;
         }
     });
 }
 
+async function loadEmployees() {
+    try {
+        employeesData = await apiRequest("/employees");
+        displayEmployees(employeesData);
+        updateEmployeeSelects();
 
-// ADD / UPDATE EMPLOYEE
+    } catch (error) {
+        showMessage(error.message, "error");
+    }
+}
 
-$("employeeForm").addEventListener("submit", async event => {
+function displayEmployees(records) {
+    const table = $("employeeTable");
+    if (!table) return;
+
+    if (!records.length) {
+        table.innerHTML = emptyRow(6, "No employees found.");
+        return;
+    }
+
+    table.innerHTML = records.map(employee => `
+        <tr>
+            <td>EMP-${escapeHTML(employee.id)}</td>
+            <td>${escapeHTML(employee.name)}</td>
+            <td>${escapeHTML(employee.department)}</td>
+            <td>${escapeHTML(employee.designation)}</td>
+            <td>${money(employee.basic_salary)}</td>
+            <td>
+                <button type="button"
+                    class="action-btn edit-btn"
+                    data-edit-employee="${employee.id}">
+                    Edit
+                </button>
+
+                <button type="button"
+                    class="action-btn delete-btn"
+                    data-delete-employee="${employee.id}">
+                    Delete
+                </button>
+            </td>
+        </tr>
+    `).join("");
+}
+
+async function saveEmployee(event) {
     event.preventDefault();
 
     const id = $("employeeId").value;
@@ -238,15 +238,9 @@ $("employeeForm").addEventListener("submit", async event => {
         joining_date: $("empJoining").value
     };
 
-    if (
-        !data.name ||
-        data.basic_salary < 0 ||
-        !Number.isFinite(data.basic_salary)
-    ) {
-        showMessage(
-            "Enter a valid employee name and salary.",
-            "error"
-        );
+    if (!data.name || !Number.isFinite(data.basic_salary) ||
+        data.basic_salary < 0) {
+        showMessage("Enter a valid employee name and salary.", "error");
         return;
     }
 
@@ -257,54 +251,52 @@ $("employeeForm").addEventListener("submit", async event => {
                 body: JSON.stringify(data)
             });
 
-            showMessage("Employee updated successfully");
-
+            showMessage("Employee updated successfully.");
         } else {
             await apiRequest("/employees", {
                 method: "POST",
                 body: JSON.stringify(data)
             });
 
-            showMessage("Employee added successfully");
+            showMessage("Employee added successfully.");
         }
 
         resetEmployeeForm();
-
         await loadEmployees();
         await loadDashboard();
 
     } catch (error) {
         showMessage(error.message, "error");
     }
-});
-
-
-// EDIT EMPLOYEE
+}
 
 function editEmployee(id) {
-    const emp = employeesData.find(item => item.id === id);
+    const employee = employeesData.find(
+        item => Number(item.id) === Number(id)
+    );
 
-    if (!emp) return;
+    if (!employee) return;
 
-    $("employeeId").value = emp.id;
-    $("empName").value = emp.name || "";
-    $("empEmail").value = emp.email || "";
-    $("empPhone").value = emp.phone || "";
-    $("empDepartment").value = emp.department || "";
-    $("empDesignation").value = emp.designation || "";
-    $("empSalary").value = emp.basic_salary || 0;
-    $("empJoining").value = emp.joining_date || "";
+    $("employeeId").value = employee.id;
+    $("empName").value = employee.name || "";
+    $("empEmail").value = employee.email || "";
+    $("empPhone").value = employee.phone || "";
+    $("empDepartment").value = employee.department || "";
+    $("empDesignation").value = employee.designation || "";
+    $("empSalary").value = employee.basic_salary ?? 0;
+    $("empJoining").value = employee.joining_date || "";
 
     $("employeeSubmit").textContent = "Update Employee";
 
-    window.scrollTo({
-        top: 0,
-        behavior: "smooth"
+    if ($("cancelEdit")) {
+        $("cancelEdit").style.display = "inline-flex";
+    }
+
+    $("employeeForm").scrollIntoView({
+        behavior: "smooth",
+        block: "start"
     });
 }
-
-
-// DELETE EMPLOYEE
 
 async function deleteEmployee(id) {
     if (!confirm("Are you sure you want to delete this employee?")) {
@@ -316,7 +308,7 @@ async function deleteEmployee(id) {
             method: "DELETE"
         });
 
-        showMessage("Employee deleted successfully");
+        showMessage("Employee deleted successfully.");
 
         await loadEmployees();
         await loadDashboard();
@@ -326,73 +318,77 @@ async function deleteEmployee(id) {
     }
 }
 
-
-// RESET EMPLOYEE FORM
-
 function resetEmployeeForm() {
     $("employeeForm").reset();
     $("employeeId").value = "";
     $("employeeSubmit").textContent = "Add Employee";
+
+    if ($("cancelEdit")) {
+        $("cancelEdit").style.display = "inline-flex";
+    }
 }
 
-
+// -----------------------------------------------------
 // EMPLOYEE SEARCH
+// -----------------------------------------------------
 
-$("employeeSearch").addEventListener("input", event => {
-    const search = event.target.value.toLowerCase();
+function setupEmployeeSearch() {
+    $("employeeSearch")?.addEventListener("input", event => {
+        const search = event.target.value.toLowerCase();
 
-    const filtered = employeesData.filter(emp =>
-        String(emp.id).includes(search) ||
-        (emp.name || "").toLowerCase().includes(search) ||
-        (emp.department || "").toLowerCase().includes(search) ||
-        (emp.designation || "").toLowerCase().includes(search)
-    );
+        const filtered = employeesData.filter(employee =>
+            String(employee.id).includes(search) ||
+            (employee.name || "").toLowerCase().includes(search) ||
+            (employee.department || "").toLowerCase().includes(search) ||
+            (employee.designation || "").toLowerCase().includes(search)
+        );
 
-    displayEmployees(filtered);
-});
+        displayEmployees(filtered);
+    });
+}
 
-
-// --------------------------------------------------
+// -----------------------------------------------------
 // ATTENDANCE MANAGEMENT
-// --------------------------------------------------
+// -----------------------------------------------------
 
 async function loadAttendance() {
     try {
         const records = await apiRequest("/attendance");
         const table = $("attendanceTable");
 
+        if (!table) return;
+
         if (!records.length) {
-            table.innerHTML = `
-                <tr>
-                    <td colspan="3" class="empty">
-                        No attendance records found.
-                    </td>
-                </tr>
-            `;
+            table.innerHTML = emptyRow(
+                3,
+                "No attendance records found."
+            );
             return;
         }
 
-        table.innerHTML = records.map(item => `
-            <tr>
-                <td>${escapeHTML(item.name)}</td>
-                <td>${escapeHTML(item.attendance_date)}</td>
-                <td>
-                    <span class="status status-${String(item.status).toLowerCase().replace(" ", "-")}">
-                        ${escapeHTML(item.status)}
-                    </span>
-                </td>
-            </tr>
-        `).join("");
+        table.innerHTML = records.map(item => {
+            const statusClass = String(item.status || "")
+                .toLowerCase().replace(/\s+/g, "-");
+
+            return `
+                <tr>
+                    <td>${escapeHTML(item.name)}</td>
+                    <td>${escapeHTML(item.attendance_date)}</td>
+                    <td>
+                        <span class="status status-${statusClass}">
+                            ${escapeHTML(item.status)}
+                        </span>
+                    </td>
+                </tr>
+            `;
+        }).join("");
 
     } catch (error) {
         showMessage(error.message, "error");
     }
 }
 
-
-// SAVE ATTENDANCE
-
-$("attendanceForm").addEventListener("submit", async event => {
+async function saveAttendance(event) {
     event.preventDefault();
 
     const data = {
@@ -401,18 +397,21 @@ $("attendanceForm").addEventListener("submit", async event => {
         status: $("attendanceStatus").value
     };
 
+    if (!data.employee_id || !data.attendance_date) {
+        showMessage("Select an employee and attendance date.", "error");
+        return;
+    }
+
     try {
         await apiRequest("/attendance", {
             method: "POST",
             body: JSON.stringify(data)
         });
 
-        showMessage("Attendance recorded successfully");
+        showMessage("Attendance recorded successfully.");
 
         $("attendanceForm").reset();
-
-        $("attendanceDate").value =
-            new Date().toISOString().slice(0, 10);
+        $("attendanceDate").value = getLocalDate();
 
         await loadAttendance();
         await loadDashboard();
@@ -420,31 +419,30 @@ $("attendanceForm").addEventListener("submit", async event => {
     } catch (error) {
         showMessage(error.message, "error");
     }
-});
+}
 
-
-// --------------------------------------------------
+// -----------------------------------------------------
 // LEAVE MANAGEMENT
-// --------------------------------------------------
+// -----------------------------------------------------
 
 async function loadLeaves() {
     try {
         const records = await apiRequest("/leaves");
         const table = $("leaveTable");
 
+        if (!table) return;
+
         if (!records.length) {
-            table.innerHTML = `
-                <tr>
-                    <td colspan="7" class="empty">
-                        No leave requests found.
-                    </td>
-                </tr>
-            `;
+            table.innerHTML = emptyRow(
+                7,
+                "No leave requests found."
+            );
             return;
         }
 
         table.innerHTML = records.map(item => {
-            const statusClass = String(item.status).toLowerCase();
+            const statusClass = String(item.status || "")
+                .toLowerCase();
 
             return `
                 <tr>
@@ -453,22 +451,24 @@ async function loadLeaves() {
                     <td>${escapeHTML(item.from_date)}</td>
                     <td>${escapeHTML(item.to_date)}</td>
                     <td>${escapeHTML(item.reason)}</td>
-
                     <td>
                         <span class="status status-${statusClass}">
                             ${escapeHTML(item.status)}
                         </span>
                     </td>
-
                     <td>
                         ${item.status === "Pending" ? `
-                            <button class="action-btn approve-btn"
-                                onclick="updateLeave(${item.id}, 'Approved')">
+                            <button type="button"
+                                class="action-btn approve-btn"
+                                data-leave-id="${item.id}"
+                                data-leave-status="Approved">
                                 Approve
                             </button>
 
-                            <button class="action-btn reject-btn"
-                                onclick="updateLeave(${item.id}, 'Rejected')">
+                            <button type="button"
+                                class="action-btn reject-btn"
+                                data-leave-id="${item.id}"
+                                data-leave-status="Rejected">
                                 Reject
                             </button>
                         ` : "-"}
@@ -482,10 +482,7 @@ async function loadLeaves() {
     }
 }
 
-
-// SUBMIT LEAVE REQUEST
-
-$("leaveForm").addEventListener("submit", async event => {
+async function saveLeave(event) {
     event.preventDefault();
 
     const from = $("leaveFrom").value;
@@ -513,7 +510,7 @@ $("leaveForm").addEventListener("submit", async event => {
             body: JSON.stringify(data)
         });
 
-        showMessage("Leave request submitted successfully");
+        showMessage("Leave request submitted successfully.");
 
         $("leaveForm").reset();
 
@@ -523,10 +520,7 @@ $("leaveForm").addEventListener("submit", async event => {
     } catch (error) {
         showMessage(error.message, "error");
     }
-});
-
-
-// APPROVE / REJECT LEAVE
+}
 
 async function updateLeave(id, status) {
     try {
@@ -535,9 +529,7 @@ async function updateLeave(id, status) {
             body: JSON.stringify({ status })
         });
 
-        showMessage(
-            "Leave " + status.toLowerCase() + " successfully"
-        );
+        showMessage("Leave " + status.toLowerCase() + " successfully.");
 
         await loadLeaves();
         await loadDashboard();
@@ -547,24 +539,22 @@ async function updateLeave(id, status) {
     }
 }
 
-
-// --------------------------------------------------
+// -----------------------------------------------------
 // PAYROLL MANAGEMENT
-// --------------------------------------------------
+// -----------------------------------------------------
 
 async function loadPayroll() {
     try {
         const records = await apiRequest("/payroll");
         const table = $("payrollTable");
 
+        if (!table) return;
+
         if (!records.length) {
-            table.innerHTML = `
-                <tr>
-                    <td colspan="6" class="empty">
-                        No payroll records found.
-                    </td>
-                </tr>
-            `;
+            table.innerHTML = emptyRow(
+                6,
+                "No payroll records found."
+            );
             return;
         }
 
@@ -584,14 +574,11 @@ async function loadPayroll() {
     }
 }
 
-
-// GENERATE PAYROLL
-
-$("payrollForm").addEventListener("submit", async event => {
+async function savePayroll(event) {
     event.preventDefault();
 
-    const allowance = Number($("allowance").value);
-    const deduction = Number($("deduction").value);
+    const allowance = Number($("allowance").value || 0);
+    const deduction = Number($("deduction").value || 0);
 
     if (
         allowance < 0 ||
@@ -613,32 +600,38 @@ $("payrollForm").addEventListener("submit", async event => {
         deduction
     };
 
-    try {
-        const employee = employeesData.find(
-            item => item.id === data.employee_id
+    if (!data.employee_id || !data.pay_month) {
+        showMessage("Select an employee and payroll month.", "error");
+        return;
+    }
+
+    const employee = employeesData.find(
+        item => Number(item.id) === data.employee_id
+    );
+
+    if (
+        employee &&
+        deduction > Number(employee.basic_salary) + allowance
+    ) {
+        showMessage(
+            "Deduction cannot exceed the total salary.",
+            "error"
         );
+        return;
+    }
 
-        if (
-            employee &&
-            deduction > Number(employee.basic_salary) + allowance
-        ) {
-            showMessage(
-                "Deduction cannot exceed the total salary.",
-                "error"
-            );
-            return;
-        }
-
+    try {
         await apiRequest("/payroll", {
             method: "POST",
             body: JSON.stringify(data)
         });
 
-        showMessage("Payroll generated successfully");
+        showMessage("Payroll generated successfully.");
 
         $("payrollForm").reset();
         $("allowance").value = 0;
         $("deduction").value = 0;
+        $("payMonth").value = getLocalMonth();
 
         await loadPayroll();
         await loadDashboard();
@@ -646,15 +639,13 @@ $("payrollForm").addEventListener("submit", async event => {
     } catch (error) {
         showMessage(error.message, "error");
     }
-});
+}
 
-
-// --------------------------------------------------
+// -----------------------------------------------------
 // PDF REPORT DOWNLOADS
-// --------------------------------------------------
+// -----------------------------------------------------
 
 function downloadPDFReport(reportType) {
-
     const allowedReports = [
         "employees",
         "attendance",
@@ -667,36 +658,99 @@ function downloadPDFReport(reportType) {
         return;
     }
 
-    // Flask report route handles PDF generation.
     window.location.href = `/reports/${reportType}`;
 }
 
+window.downloadPDFReport = downloadPDFReport;
 
-// --------------------------------------------------
+// -----------------------------------------------------
+// DATE HELPERS
+// -----------------------------------------------------
+
+function getLocalDate() {
+    const date = new Date();
+    const year = date.getFullYear();
+    const month = String(date.getMonth() + 1).padStart(2, "0");
+    const day = String(date.getDate()).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+function getLocalMonth() {
+    return getLocalDate().slice(0, 7);
+}
+
+// -----------------------------------------------------
+// EVENT LISTENERS
+// -----------------------------------------------------
+
+function setupEvents() {
+    document.querySelectorAll(".nav-link[data-section]")
+        .forEach(link => {
+            link.addEventListener("click", event => {
+                event.preventDefault();
+                showSection(link.dataset.section);
+            });
+        });
+
+    $("employeeForm")?.addEventListener("submit", saveEmployee);
+    $("attendanceForm")?.addEventListener("submit", saveAttendance);
+    $("leaveForm")?.addEventListener("submit", saveLeave);
+    $("payrollForm")?.addEventListener("submit", savePayroll);
+
+    $("cancelEdit")?.addEventListener("click", resetEmployeeForm);
+
+    $("employeeTable")?.addEventListener("click", event => {
+        const editButton = event.target.closest("[data-edit-employee]");
+        const deleteButton = event.target.closest("[data-delete-employee]");
+
+        if (editButton) {
+            editEmployee(editButton.dataset.editEmployee);
+        }
+
+        if (deleteButton) {
+            deleteEmployee(deleteButton.dataset.deleteEmployee);
+        }
+    });
+
+    $("leaveTable")?.addEventListener("click", event => {
+        const button = event.target.closest("[data-leave-id]");
+        if (!button) return;
+
+        updateLeave(
+            button.dataset.leaveId,
+            button.dataset.leaveStatus
+        );
+    });
+
+    setupEmployeeSearch();
+}
+
+// -----------------------------------------------------
 // INITIALIZATION
-// --------------------------------------------------
+// -----------------------------------------------------
 
 async function loadAll() {
     await loadEmployees();
-    await loadDashboard();
-    await loadAttendance();
-    await loadLeaves();
-    await loadPayroll();
+
+    await Promise.all([
+        loadDashboard(),
+        loadAttendance(),
+        loadLeaves(),
+        loadPayroll()
+    ]);
 }
 
-
 document.addEventListener("DOMContentLoaded", () => {
+    setupEvents();
 
-    // Set today's date for attendance.
-    $("attendanceDate").value =
-        new Date().toISOString().slice(0, 10);
+    if ($("attendanceDate")) {
+        $("attendanceDate").value = getLocalDate();
+    }
 
-    // Set current month for payroll.
-    const today = new Date();
-
-    $("payMonth").value =
-        today.getFullYear() + "-" +
-        String(today.getMonth() + 1).padStart(2, "0");
+    if ($("payMonth")) {
+        $("payMonth").value = getLocalMonth();
+    }
 
     loadAll();
 });

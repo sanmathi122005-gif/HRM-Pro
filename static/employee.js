@@ -1,520 +1,320 @@
+const EMP_API = "/api";
+const emp$ = id => document.getElementById(id);
 
-"use strict";
+// -----------------------------------------------------
+// COMMON FUNCTIONS
+// -----------------------------------------------------
 
-// =============================================
-// HRM PRO - EMPLOYEE DASHBOARD JAVASCRIPT
-// =============================================
-
-const API = "/api";
-
-let employeeProfile = {};
-let attendanceRecords = [];
-let leaveRecords = [];
-let payrollRecords = [];
-
-const $ = (id) => document.getElementById(id);
-
-
-// =============================================
-// COMMON HELPERS
-// =============================================
-
-function escapeHTML(value) {
-    return String(value ?? "").replace(/[&<>"']/g, char => ({
-        "&": "&amp;",
-        "<": "&lt;",
-        ">": "&gt;",
-        '"': "&quot;",
-        "'": "&#039;"
-    })[char]);
-}
-
-function formatCurrency(value) {
-    return "₹" + Number(value || 0).toLocaleString("en-IN", {
-        minimumFractionDigits: 2,
-        maximumFractionDigits: 2
-    });
-}
-
-function formatDate(value) {
-    if (!value) return "-";
-    return escapeHTML(String(value).split("T")[0]);
-}
-
-function getValue(object, keys, fallback = "") {
-    for (const key of keys) {
-        if (
-            object &&
-            object[key] !== undefined &&
-            object[key] !== null
-        ) {
-            return object[key];
-        }
-    }
-
-    return fallback;
-}
-
-function getArray(data, keys = []) {
-    if (Array.isArray(data)) return data;
-
-    for (const key of keys) {
-        if (Array.isArray(data?.[key])) return data[key];
-    }
-
-    return [];
-}
-
-function getStatusClass(status) {
-    const value = String(status || "").toLowerCase();
-
-    if (value === "present" || value === "approved") {
-        return "status status-present";
-    }
-
-    if (value === "absent" || value === "rejected") {
-        return "status status-absent";
-    }
-
-    if (value === "late" || value === "pending") {
-        return "status status-pending";
-    }
-
-    return "status";
-}
-
-function showMessage(message, type = "success") {
-    const box = $("message");
-
-    if (!box) {
-        alert(message);
-        return;
-    }
-
-    box.textContent = message;
-    box.className = `message ${type}`;
-    box.classList.remove("hidden");
-
-    setTimeout(() => {
-        box.classList.add("hidden");
-    }, 5000);
-}
-
-async function apiRequest(url, options = {}) {
-    const response = await fetch(API + url, {
-        ...options,
+async function employeeRequest(url, options = {}) {
+    const response = await fetch(EMP_API + url, {
+        credentials: "same-origin",
         headers: {
             "Content-Type": "application/json",
             ...(options.headers || {})
-        }
+        },
+        ...options
     });
 
     const data = await response.json().catch(() => ({}));
 
-    if (response.status === 401 || response.status === 403) {
-        throw new Error(data.message || "Please log in again.");
-    }
-
     if (!response.ok) {
-        throw new Error(data.message || data.error || "Request failed.");
+        throw new Error(
+            data.error || data.message || "Unable to load information."
+        );
     }
 
     return data;
 }
 
-
-// =============================================
-// NAVIGATION
-// =============================================
-
-function showEmployeeSection(sectionId) {
-    document.querySelectorAll(".page-section").forEach(section => {
-        section.classList.remove("active-section");
-    });
-
-    document.querySelectorAll(".nav-link").forEach(button => {
-        button.classList.remove("active");
-    });
-
-    const section = $(sectionId);
-
-    if (!section) return;
-
-    section.classList.add("active-section");
-
-    const navButton = document.querySelector(
-        `.nav-link[data-section="${sectionId}"]`
-    );
-
-    if (navButton) {
-        navButton.classList.add("active");
-    }
-
-    const titles = {
-        dashboard: "My Dashboard",
-        profile: "My Profile",
-        attendance: "My Attendance",
-        leaves: "My Leave Requests",
-        payroll: "My Payroll"
-    };
-
-    if ($("pageTitle")) {
-        $("pageTitle").textContent = titles[sectionId] || "Employee Dashboard";
-    }
+function employeeEscape(value) {
+    return String(value ?? "").replace(/[&<>"']/g, char => ({
+        "&": "&amp;",
+        "<": "&lt;",
+        ">": "&gt;",
+        '"': "&quot;",
+        "'": "&#39;"
+    })[char]);
 }
 
-document.querySelectorAll(".nav-link").forEach(button => {
-    button.addEventListener("click", () => {
-        showEmployeeSection(button.dataset.section);
+function employeeMoney(value) {
+    return "₹" + Number(value || 0).toLocaleString("en-IN", {
+        maximumFractionDigits: 2
     });
-});
+}
 
-document.querySelectorAll("[data-go]").forEach(button => {
-    button.addEventListener("click", () => {
-        showEmployeeSection(button.dataset.go);
-    });
-});
+function employeeMessage(message, type = "success") {
+    const box = emp$("message");
+    if (!box) return;
 
+    box.textContent = message;
+    box.className = "message " + type;
+    box.hidden = false;
 
-// =============================================
+    window.clearTimeout(employeeMessage.timer);
+
+    employeeMessage.timer = window.setTimeout(() => {
+        box.hidden = true;
+        box.textContent = "";
+    }, 3500);
+}
+
+function employeeEmptyRow(columns, message) {
+    return `
+        <tr>
+            <td colspan="${columns}" class="empty">
+                ${employeeEscape(message)}
+            </td>
+        </tr>
+    `;
+}
+
+// -----------------------------------------------------
 // EMPLOYEE PROFILE
-// =============================================
+// -----------------------------------------------------
 
 async function loadEmployeeProfile() {
-    const data = await apiRequest("/employee/me");
+    try {
+        const response = await employeeRequest("/employee/me");
+        const employee = response.employee;
 
-    employeeProfile = data.employee || data;
-
-    renderEmployeeProfile();
-}
-
-function renderEmployeeProfile() {
-    const employee = employeeProfile;
-
-    const name = getValue(employee, ["name", "employee_name"], "Employee");
-    const employeeId = getValue(employee, ["employee_id", "id"], "-");
-
-    const profileFields = {
-        employeeName: name,
-        employeeId: employeeId,
-        employeeEmail: getValue(employee, ["email"], "-"),
-        employeePhone: getValue(employee, ["phone", "phone_number"], "-"),
-        employeeDepartment: getValue(employee, ["department"], "-"),
-        employeeDesignation: getValue(employee, ["designation"], "-"),
-        employeeJoiningDate: getValue(employee, ["joining_date"], "-"),
-        employeeSalary: formatCurrency(
-            getValue(employee, ["basic_salary", "salary"], 0)
-        )
-    };
-
-    Object.entries(profileFields).forEach(([id, value]) => {
-        const element = $(id);
-
-        if (element) {
-            element.textContent = value;
+        if (!employee) {
+            throw new Error("Employee profile not found.");
         }
-    });
 
-    if ($("welcomeName")) {
-        $("welcomeName").textContent = name;
-    }
+        const fields = {
+            welcomeName: employee.name,
+            employeeId: "EMP-" + employee.id,
+            employeeName: employee.name,
+            employeeEmail: employee.email,
+            employeePhone: employee.phone,
+            employeeDepartment: employee.department,
+            employeeDesignation: employee.designation,
+            employeeJoiningDate: employee.joining_date,
+            employeeSalary: employeeMoney(employee.basic_salary)
+        };
 
-    if ($("profileName")) {
-        $("profileName").textContent = name;
-    }
+        Object.entries(fields).forEach(([id, value]) => {
+            const element = emp$(id);
 
-    if ($("profileAvatar")) {
-        $("profileAvatar").textContent = name.charAt(0).toUpperCase();
+            if (element) {
+                element.textContent = value || "-";
+            }
+        });
+
+    } catch (error) {
+        console.error("Profile loading error:", error);
+        employeeMessage(error.message, "error");
     }
 }
 
-
-// =============================================
-// ATTENDANCE
-// =============================================
+// -----------------------------------------------------
+// EMPLOYEE ATTENDANCE
+// -----------------------------------------------------
 
 async function loadEmployeeAttendance() {
-    const data = await apiRequest("/employee/attendance");
+    try {
+        const response = await employeeRequest("/employee/attendance");
+        const records = response.attendance || [];
+        const table = emp$("employeeAttendanceTable");
 
-    attendanceRecords = getArray(
-        data,
-        ["attendance", "records", "data"]
-    );
+        if (!table) return;
 
-    renderEmployeeAttendance();
-}
+        if (emp$("attendanceCount")) {
+            emp$("attendanceCount").textContent = records.length;
+        }
 
-function renderEmployeeAttendance() {
-    const table = $("employeeAttendanceTable");
+        if (!records.length) {
+            table.innerHTML = employeeEmptyRow(
+                3,
+                "No attendance records found."
+            );
+            return;
+        }
 
-    if (!table) return;
+        table.innerHTML = records.map(record => {
+            const statusClass = String(record.status || "")
+                .toLowerCase().replace(/\s+/g, "-");
 
-    if (!attendanceRecords.length) {
-        table.innerHTML = `
-            <tr><td colspan="3">No attendance records available.</td></tr>
-        `;
-        return;
-    }
+            return `
+                <tr>
+                    <td>${employeeEscape(record.attendance_date)}</td>
+                    <td>
+                        <span class="status status-${statusClass}">
+                            ${employeeEscape(record.status)}
+                        </span>
+                    </td>
+                    <td>-</td>
+                </tr>
+            `;
+        }).join("");
 
-    table.innerHTML = attendanceRecords.map(record => {
-        const date = getValue(
-            record,
-            ["attendance_date", "date"]
-        );
-
-        const status = getValue(record, ["status"], "Unknown");
-
-        return `
-            <tr>
-                <td>${formatDate(date)}</td>
-                <td>
-                    <span class="${getStatusClass(status)}">
-                        ${escapeHTML(status)}
-                    </span>
-                </td>
-                <td>${escapeHTML(getValue(record, ["remarks"], "-"))}</td>
-            </tr>
-        `;
-    }).join("");
-
-    if ($("attendanceCount")) {
-        $("attendanceCount").textContent = attendanceRecords.length;
-    }
-
-    const present = attendanceRecords.filter(record =>
-        String(getValue(record, ["status"], "")).toLowerCase() === "present"
-    ).length;
-
-    if ($("myPresentCount")) {
-        $("myPresentCount").textContent = present;
+    } catch (error) {
+        console.error("Attendance loading error:", error);
+        employeeMessage(error.message, "error");
     }
 }
 
-
-// =============================================
-// LEAVE MANAGEMENT
-// =============================================
+// -----------------------------------------------------
+// EMPLOYEE LEAVE HISTORY
+// -----------------------------------------------------
 
 async function loadEmployeeLeaves() {
-    const data = await apiRequest("/leaves");
+    try {
+        // The existing Flask app uses /api/leaves for employees too.
+        const response = await employeeRequest("/leaves");
+        const records = response.leaves || [];
+        const table = emp$("employeeLeaveTable");
 
-    leaveRecords = getArray(
-        data,
-        ["leaves", "requests", "data"]
-    );
+        if (!table) return;
 
-    renderEmployeeLeaves();
-}
+        if (emp$("leaveCount")) {
+            emp$("leaveCount").textContent = records.length;
+        }
 
-function renderEmployeeLeaves() {
-    const table = $("employeeLeaveTable");
+        if (!records.length) {
+            table.innerHTML = employeeEmptyRow(
+                5,
+                "No leave requests found."
+            );
+            return;
+        }
 
-    if (!table) return;
+        table.innerHTML = records.map(leave => {
+            const statusClass = String(leave.status || "")
+                .toLowerCase();
 
-    if (!leaveRecords.length) {
-        table.innerHTML = `
-            <tr><td colspan="5">You have not submitted any leave requests.</td></tr>
-        `;
-        return;
-    }
+            return `
+                <tr>
+                    <td>${employeeEscape(leave.leave_type)}</td>
+                    <td>${employeeEscape(leave.from_date)}</td>
+                    <td>${employeeEscape(leave.to_date)}</td>
+                    <td>${employeeEscape(leave.reason || "-")}</td>
+                    <td>
+                        <span class="status status-${statusClass}">
+                            ${employeeEscape(leave.status)}
+                        </span>
+                    </td>
+                </tr>
+            `;
+        }).join("");
 
-    table.innerHTML = leaveRecords.map(leave => {
-        const status = getValue(leave, ["status"], "Pending");
-
-        return `
-            <tr>
-                <td>${escapeHTML(getValue(leave, ["leave_type", "type"], "-"))}</td>
-                <td>${formatDate(getValue(leave, ["from_date", "start_date"]))}</td>
-                <td>${formatDate(getValue(leave, ["to_date", "end_date"]))}</td>
-                <td>${escapeHTML(getValue(leave, ["reason"], "-"))}</td>
-                <td>
-                    <span class="${getStatusClass(status)}">
-                        ${escapeHTML(status)}
-                    </span>
-                </td>
-            </tr>
-        `;
-    }).join("");
-
-    if ($("leaveCount")) {
-        $("leaveCount").textContent = leaveRecords.length;
-    }
-
-    const pending = leaveRecords.filter(leave =>
-        String(getValue(leave, ["status"], "")).toLowerCase() === "pending"
-    ).length;
-
-    if ($("pendingLeaveCount")) {
-        $("pendingLeaveCount").textContent = pending;
+    } catch (error) {
+        console.error("Leave loading error:", error);
+        employeeMessage(error.message, "error");
     }
 }
 
-$("employeeLeaveForm")?.addEventListener("submit", async event => {
+// -----------------------------------------------------
+// APPLY FOR LEAVE
+// -----------------------------------------------------
+
+async function submitEmployeeLeave(event) {
     event.preventDefault();
 
-    const fromDate = $("leaveFrom")?.value;
-    const toDate = $("leaveTo")?.value;
-
-    if (!fromDate || !toDate) {
-        showMessage("Please select both leave dates.", "error");
-        return;
-    }
+    const fromDate = emp$("leaveFrom").value;
+    const toDate = emp$("leaveTo").value;
 
     if (toDate < fromDate) {
-        showMessage("To date cannot be earlier than from date.", "error");
+        employeeMessage(
+            "To Date cannot be earlier than From Date.",
+            "error"
+        );
         return;
     }
 
-    const payload = {
-        leave_type: $("leaveType")?.value,
+    const data = {
+        leave_type: emp$("leaveType").value,
         from_date: fromDate,
         to_date: toDate,
-        reason: $("leaveReason")?.value.trim() || ""
+        reason: emp$("leaveReason").value.trim()
     };
 
     try {
-        const result = await apiRequest("/leaves", {
+        // Flask identifies the employee from the logged-in session.
+        await employeeRequest("/leaves", {
             method: "POST",
-            body: JSON.stringify(payload)
+            body: JSON.stringify(data)
         });
 
-        showMessage(result.message || "Leave request submitted successfully.");
+        employeeMessage("Leave request submitted successfully.");
 
-        $("employeeLeaveForm").reset();
+        emp$("employeeLeaveForm").reset();
 
         await loadEmployeeLeaves();
 
     } catch (error) {
-        showMessage(error.message, "error");
+        employeeMessage(error.message, "error");
     }
-});
-
-
-// =============================================
-// EMPLOYEE PAYROLL
-// =============================================
-
-async function loadEmployeePayroll() {
-    const data = await apiRequest("/employee/payroll");
-
-    payrollRecords = getArray(
-        data,
-        ["payroll", "records", "data"]
-    );
-
-    renderEmployeePayroll();
 }
 
-function renderEmployeePayroll() {
-    const table = $("employeePayrollTable");
+// -----------------------------------------------------
+// EMPLOYEE PAYROLL
+// -----------------------------------------------------
 
-    if (!table) return;
+async function loadEmployeePayroll() {
+    try {
+        const response = await employeeRequest("/employee/payroll");
+        const records = response.payroll || [];
+        const table = emp$("employeePayrollTable");
 
-    if (!payrollRecords.length) {
-        table.innerHTML = `
-            <tr><td colspan="6">No payroll records available.</td></tr>
-        `;
-        return;
-    }
+        if (!table) return;
 
-    table.innerHTML = payrollRecords.map(record => {
-        const payrollId = getValue(record, ["id", "payroll_id"]);
+        if (emp$("payrollCount")) {
+            emp$("payrollCount").textContent = records.length;
+        }
 
-        const payslipUrl = `/employee/payslip/${encodeURIComponent(payrollId)}`;
+        if (!records.length) {
+            table.innerHTML = employeeEmptyRow(
+                6,
+                "No payroll records found."
+            );
+            return;
+        }
 
-        return `
+        table.innerHTML = records.map(payroll => `
             <tr>
-                <td>${escapeHTML(getValue(record, ["pay_month", "month"], "-"))}</td>
-                <td>${formatCurrency(getValue(record, ["basic_salary"], 0))}</td>
-                <td>${formatCurrency(getValue(record, ["allowance"], 0))}</td>
-                <td>${formatCurrency(getValue(record, ["deduction"], 0))}</td>
-                <td><strong>${formatCurrency(getValue(record, ["net_salary"], 0))}</strong></td>
+                <td>${employeeEscape(payroll.pay_month)}</td>
+                <td>${employeeMoney(payroll.basic_salary)}</td>
+                <td>${employeeMoney(payroll.allowance)}</td>
+                <td>${employeeMoney(payroll.deduction)}</td>
+                <td><strong>${employeeMoney(payroll.net_salary)}</strong></td>
                 <td>
-                    <a class="primary-btn"
-                       href="${payslipUrl}"
-                       target="_blank"
-                       rel="noopener">
-                       Download Payslip
+                    <a class="payslip-btn"
+                       href="/employee/payslip/${Number(payroll.id)}">
+                        Download PDF
                     </a>
                 </td>
             </tr>
-        `;
-    }).join("");
-
-    if ($("payrollCount")) {
-        $("payrollCount").textContent = payrollRecords.length;
-    }
-}
-
-
-// =============================================
-// EMPLOYEE DASHBOARD SUMMARY
-// =============================================
-
-function updateEmployeeDashboard() {
-    if ($("dashboardEmployeeName")) {
-        $("dashboardEmployeeName").textContent =
-            getValue(employeeProfile, ["name", "employee_name"], "Employee");
-    }
-
-    if ($("dashboardDepartment")) {
-        $("dashboardDepartment").textContent =
-            getValue(employeeProfile, ["department"], "-");
-    }
-
-    if ($("dashboardDesignation")) {
-        $("dashboardDesignation").textContent =
-            getValue(employeeProfile, ["designation"], "-");
-    }
-
-    if ($("dashboardSalary")) {
-        $("dashboardSalary").textContent = formatCurrency(
-            getValue(employeeProfile, ["basic_salary", "salary"], 0)
-        );
-    }
-
-    if ($("dashboardAttendance")) {
-        $("dashboardAttendance").textContent = attendanceRecords.length;
-    }
-
-    if ($("dashboardLeaves")) {
-        $("dashboardLeaves").textContent = leaveRecords.length;
-    }
-
-    if ($("dashboardPayroll")) {
-        $("dashboardPayroll").textContent = payrollRecords.length;
-    }
-}
-
-
-// =============================================
-// LOAD ALL EMPLOYEE DATA
-// =============================================
-
-async function initializeEmployeeDashboard() {
-    try {
-        await loadEmployeeProfile();
-
-        const results = await Promise.allSettled([
-            loadEmployeeAttendance(),
-            loadEmployeeLeaves(),
-            loadEmployeePayroll()
-        ]);
-
-        results.forEach(result => {
-            if (result.status === "rejected") {
-                console.error("Employee module error:", result.reason);
-            }
-        });
-
-        updateEmployeeDashboard();
-
-        showEmployeeSection("dashboard");
+        `).join("");
 
     } catch (error) {
-        console.error("Employee dashboard error:", error);
-        showMessage(error.message, "error");
+        console.error("Payroll loading error:", error);
+        employeeMessage(error.message, "error");
     }
 }
 
-initializeEmployeeDashboard();
+// -----------------------------------------------------
+// LOAD ALL EMPLOYEE INFORMATION
+// -----------------------------------------------------
+
+async function loadEmployeeDashboard() {
+    await Promise.all([
+        loadEmployeeProfile(),
+        loadEmployeeAttendance(),
+        loadEmployeeLeaves(),
+        loadEmployeePayroll()
+    ]);
+}
+
+// -----------------------------------------------------
+// EVENT LISTENERS
+// -----------------------------------------------------
+
+document.addEventListener("DOMContentLoaded", () => {
+    emp$("employeeLeaveForm")?.addEventListener(
+        "submit",
+        submitEmployeeLeave
+    );
+
+    loadEmployeeDashboard();
+});

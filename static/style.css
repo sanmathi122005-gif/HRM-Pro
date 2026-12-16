@@ -1,9 +1,3 @@
-
-/* =========================================
-   HRM PRO - PROFESSIONAL ADMIN DASHBOARD
-   Matches the current index.html
-========================================= */
-
 * {
     margin: 0;
     padding: 0;
@@ -124,7 +118,7 @@ button {
 }
 
 .sidebar form {
-    padding: 0 0 0;
+    padding: 0;
 }
 
 .sidebar form .nav-link {
@@ -225,6 +219,32 @@ button {
     align-items: center;
     justify-content: center;
     font-weight: bold;
+}
+
+/* ADMIN LOGOUT BUTTON */
+
+.admin-logout-form {
+    display: inline-block;
+    padding: 0 !important;
+    margin: 0;
+}
+
+.admin-logout-btn {
+    padding: 9px 16px;
+    background: #ef4444;
+    color: #fff;
+    border: none;
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background .2s ease, transform .2s ease;
+    white-space: nowrap;
+}
+
+.admin-logout-btn:hover {
+    background: #dc2626;
+    transform: translateY(-1px);
 }
 
 /* PAGE SECTIONS */
@@ -772,6 +792,10 @@ td button {
 
     .topbar {
         flex-direction: column;
+    }
+
+    .topbar-right {
+        flex-wrap: wrap;
     }
 
     .stats-grid,

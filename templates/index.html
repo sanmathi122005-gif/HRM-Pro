@@ -1,16 +1,14 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HRM Pro | Human Resource Management</title>
-    <link rel="stylesheet" href="/static/style.css">
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261216">
 </head>
 <body>
 
 <div class="app-layout">
-
     <aside class="sidebar">
         <div class="brand">
             <div class="brand-icon">H</div>
@@ -23,24 +21,12 @@
         <div class="menu-title">MAIN MENU</div>
 
         <nav>
-            <a href="#" class="nav-link active" data-section="dashboard">
-                <span>▦</span> Dashboard
-            </a>
-            <a href="#" class="nav-link" data-section="employees">
-                <span>♙</span> Employees
-            </a>
-            <a href="#" class="nav-link" data-section="attendance">
-                <span>◷</span> Attendance
-            </a>
-            <a href="#" class="nav-link" data-section="leaves">
-                <span>▤</span> Leave Management
-            </a>
-            <a href="#" class="nav-link" data-section="payroll">
-                <span>₹</span> Payroll
-            </a>
-            <a href="#" class="nav-link" data-section="reports">
-                <span>▧</span> Reports
-            </a>
+            <a href="#" class="nav-link active" data-section="dashboard"><span>▦</span> Dashboard</a>
+            <a href="#" class="nav-link" data-section="employees"><span>♙</span> Employees</a>
+            <a href="#" class="nav-link" data-section="attendance"><span>◷</span> Attendance</a>
+            <a href="#" class="nav-link" data-section="leaves"><span>▤</span> Leave Management</a>
+            <a href="#" class="nav-link" data-section="payroll"><span>₹</span> Payroll</a>
+            <a href="#" class="nav-link" data-section="reports"><span>▧</span> Reports</a>
         </nav>
 
         <div class="sidebar-footer">
@@ -59,9 +45,13 @@
                 <h1 id="pageTitle">Dashboard</h1>
                 <p>Manage your workforce efficiently</p>
             </div>
+
             <div class="topbar-right">
                 <span class="online-status">● System Online</span>
                 <div class="profile-circle">A</div>
+                <form action="{{ url_for('logout') }}" method="POST" class="admin-logout-form">
+                    <button type="submit" class="admin-logout-btn">Logout</button>
+                </form>
             </div>
         </header>
 
@@ -79,7 +69,6 @@
             </div>
 
             <div class="stats-grid">
-
                 <div class="stat-card">
                     <div class="stat-icon purple">♙</div>
                     <div>
@@ -115,7 +104,6 @@
                         <small>Current month total</small>
                     </div>
                 </div>
-
             </div>
 
             <div class="content-card">
@@ -133,7 +121,6 @@
                     <button onclick="showSection('payroll')">Generate Payroll</button>
                 </div>
             </div>
-
         </section>
 
         <!-- EMPLOYEES -->
@@ -148,11 +135,9 @@
                 </div>
 
                 <form id="employeeForm">
-
                     <input type="hidden" id="employeeId">
 
                     <div class="form-grid">
-
                         <div class="form-group">
                             <label>Employee Name *</label>
                             <input type="text" id="empName" placeholder="Enter employee name" required>
@@ -195,14 +180,12 @@
                             <label>Joining Date</label>
                             <input type="date" id="empJoining">
                         </div>
-
                     </div>
 
                     <div class="form-actions">
                         <button type="submit" class="primary-btn" id="employeeSubmit">Add Employee</button>
                         <button type="button" class="secondary-btn" id="cancelEdit" onclick="resetEmployeeForm()">Clear</button>
                     </div>
-
                 </form>
             </div>
 
@@ -233,7 +216,6 @@
                     </table>
                 </div>
             </div>
-
         </section>
 
         <!-- ATTENDANCE -->
@@ -249,7 +231,6 @@
 
                 <form id="attendanceForm">
                     <div class="form-grid">
-
                         <div class="form-group">
                             <label>Select Employee *</label>
                             <select id="attendanceEmployee" required>
@@ -270,7 +251,6 @@
                                 <option value="Late">Late</option>
                             </select>
                         </div>
-
                     </div>
 
                     <div class="form-actions">
@@ -302,7 +282,6 @@
                     </table>
                 </div>
             </div>
-
         </section>
 
         <!-- LEAVE MANAGEMENT -->
@@ -317,9 +296,7 @@
                 </div>
 
                 <form id="leaveForm">
-
                     <div class="form-grid">
-
                         <div class="form-group">
                             <label>Select Employee *</label>
                             <select id="leaveEmployee" required>
@@ -351,7 +328,6 @@
                             <label>Reason</label>
                             <textarea id="leaveReason" placeholder="Enter reason for leave"></textarea>
                         </div>
-
                     </div>
 
                     <div class="form-actions">
@@ -387,7 +363,6 @@
                     </table>
                 </div>
             </div>
-
         </section>
 
         <!-- PAYROLL -->
@@ -402,9 +377,7 @@
                 </div>
 
                 <form id="payrollForm">
-
                     <div class="form-grid">
-
                         <div class="form-group">
                             <label>Select Employee *</label>
                             <select id="payrollEmployee" required>
@@ -426,7 +399,6 @@
                             <label>Deduction (₹)</label>
                             <input type="number" id="deduction" min="0" value="0">
                         </div>
-
                     </div>
 
                     <div class="salary-note">
@@ -437,7 +409,6 @@
                     <div class="form-actions">
                         <button type="submit" class="primary-btn">Generate Payroll</button>
                     </div>
-
                 </form>
             </div>
 
@@ -467,7 +438,6 @@
                     </table>
                 </div>
             </div>
-
         </section>
 
         <!-- REPORTS -->
@@ -484,55 +454,40 @@
                 <p>Select the report you want to download.</p>
 
                 <div class="report-list">
-
                     <div>
                         <span>♙</span>
                         Employee Information Report
-                        <button type="button" class="primary-btn"
-                            onclick="downloadPDFReport('employees')">
-                            Download PDF
-                        </button>
+                        <button type="button" class="primary-btn" onclick="downloadPDFReport('employees')">Download PDF</button>
                     </div>
 
                     <div>
                         <span>◷</span>
                         Attendance Records Report
-                        <button type="button" class="primary-btn"
-                            onclick="downloadPDFReport('attendance')">
-                            Download PDF
-                        </button>
+                        <button type="button" class="primary-btn" onclick="downloadPDFReport('attendance')">Download PDF</button>
                     </div>
 
                     <div>
                         <span>▤</span>
                         Leave Management Report
-                        <button type="button" class="primary-btn"
-                            onclick="downloadPDFReport('leaves')">
-                            Download PDF
-                        </button>
+                        <button type="button" class="primary-btn" onclick="downloadPDFReport('leaves')">Download PDF</button>
                     </div>
 
                     <div>
                         <span>₹</span>
                         Payroll Records Report
-                        <button type="button" class="primary-btn"
-                            onclick="downloadPDFReport('payroll')">
-                            Download PDF
-                        </button>
+                        <button type="button" class="primary-btn" onclick="downloadPDFReport('payroll')">Download PDF</button>
                     </div>
-
                 </div>
             </div>
-
         </section>
 
         <footer class="footer">
-            HRM Pro | Human Resource and Payroll Management System
+            HRM Pro | Human Resource and Payroll Management System | Updated Build 16-12-2026
         </footer>
 
     </main>
 </div>
 
-<script src="/static/script.js"></script>
+<script src="{{ url_for('static', filename='script.js') }}?v=20261216"></script>
 </body>
 </html>

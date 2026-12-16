@@ -1,59 +1,165 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>HRM Pro | Employee Registration</title>
+
     <style>
-        * { box-sizing: border-box; font-family: Arial, sans-serif; }
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
         body {
-            margin: 0; min-height: 100vh; display: flex;
-            justify-content: center; align-items: center;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
             background: linear-gradient(135deg, #075985, #0d9488);
             padding: 20px;
         }
+
         .container {
-            width: 100%; max-width: 450px; background: white;
-            padding: 35px; border-radius: 15px;
+            width: 100%;
+            max-width: 450px;
+            background: white;
+            padding: 35px;
+            border-radius: 15px;
             box-shadow: 0 15px 40px rgba(0,0,0,.2);
         }
-        .logo { text-align: center; margin-bottom: 22px; }
-        .logo h1 { color: #0f766e; margin: 0 0 8px; }
-        .logo p { color: #64748b; font-size: 14px; }
-        h2 { text-align: center; color: #1e293b; margin-bottom: 22px; }
-        .form-group { margin-bottom: 17px; }
-        label { display: block; margin-bottom: 8px; color: #334155; font-weight: bold; }
+
+        .logo {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+
+        .logo h1 {
+            color: #0f766e;
+            margin: 0 0 8px;
+        }
+
+        .logo p {
+            color: #64748b;
+            font-size: 14px;
+        }
+
+        h2 {
+            text-align: center;
+            color: #1e293b;
+            margin-bottom: 22px;
+        }
+
+        .form-group {
+            margin-bottom: 17px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            color: #334155;
+            font-weight: bold;
+        }
+
         input {
-            width: 100%; padding: 13px; border: 1px solid #cbd5e1;
-            border-radius: 7px; font-size: 15px; outline: none;
+            width: 100%;
+            padding: 13px;
+            border: 1px solid #cbd5e1;
+            border-radius: 7px;
+            font-size: 15px;
+            outline: none;
         }
-        input:focus { border-color: #0d9488; }
-        .password-wrapper { position: relative; }
-        .password-wrapper input { padding-right: 48px; }
+
+        input:focus {
+            border-color: #0d9488;
+        }
+
+        .password-wrapper {
+            position: relative;
+        }
+
+        .password-wrapper input {
+            padding-right: 48px;
+        }
+
         .toggle {
-            position: absolute; right: 10px; top: 50%;
-            transform: translateY(-50%); border: 0;
-            background: transparent; cursor: pointer; font-size: 18px;
+            position: absolute;
+            right: 10px;
+            top: 50%;
+            transform: translateY(-50%);
+            border: 0;
+            background: transparent;
+            cursor: pointer;
+            font-size: 18px;
         }
+
         .submit-btn {
-            width: 100%; padding: 14px; border: 0; border-radius: 7px;
-            background: #0d9488; color: white; font-size: 16px;
-            font-weight: bold; cursor: pointer; margin-top: 5px;
+            width: 100%;
+            padding: 14px;
+            border: 0;
+            border-radius: 7px;
+            background: #0d9488;
+            color: white;
+            font-size: 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 5px;
         }
-        .submit-btn:hover { background: #0f766e; }
-        .links { text-align: center; margin-top: 20px; font-size: 14px; line-height: 2; color: #64748b; }
-        a { color: #0d9488; text-decoration: none; font-weight: bold; }
-        a:hover { text-decoration: underline; }
-        .message { padding: 11px; margin-bottom: 14px; border-radius: 6px; text-align: center; font-size: 14px; }
-        .success { background: #dcfce7; color: #166534; }
-        .error, .danger { background: #fee2e2; color: #991b1b; }
-        .hint { color: #64748b; font-size: 12px; margin-top: 6px; line-height: 1.5; }
+
+        .submit-btn:hover {
+            background: #0f766e;
+        }
+
+        .links {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 14px;
+            line-height: 2;
+            color: #64748b;
+        }
+
+        a {
+            color: #0d9488;
+            text-decoration: none;
+            font-weight: bold;
+        }
+
+        a:hover {
+            text-decoration: underline;
+        }
+
+        .message {
+            padding: 11px;
+            margin-bottom: 14px;
+            border-radius: 6px;
+            text-align: center;
+            font-size: 14px;
+        }
+
+        .success {
+            background: #dcfce7;
+            color: #166534;
+        }
+
+        .error, .danger {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .hint {
+            color: #64748b;
+            font-size: 12px;
+            margin-top: 6px;
+            line-height: 1.5;
+        }
     </style>
 </head>
+
 <body>
 
 <div class="container">
+
     <div class="logo">
         <h1>HRM Pro</h1>
         <p>Human Resource Management System</p>
@@ -61,68 +167,139 @@
 
     <h2>Employee Registration</h2>
 
+    {% if error %}
+        <div class="message error">{{ error }}</div>
+    {% endif %}
+
+    {% if success %}
+        <div class="message success">{{ success }}</div>
+    {% endif %}
+
     {% with messages = get_flashed_messages(with_categories=true) %}
         {% for category, message in messages %}
-            <div class="message {{ category }}">{{ message }}</div>
+            <div class="message {{ category }}">
+                {{ message }}
+            </div>
         {% endfor %}
     {% endwith %}
 
     <form action="{{ url_for('employee_register') }}" method="POST">
+
         <div class="form-group">
             <label for="employee_id">Employee ID</label>
-            <input type="text" id="employee_id" name="employee_id"
-                   placeholder="Example: EMP-1" required>
-            <p class="hint">Enter the Employee ID assigned by your administrator.</p>
+
+            <input
+                type="text"
+                id="employee_id"
+                name="employee_id"
+                placeholder="Example: EMP-1"
+                required
+            >
+
+            <p class="hint">
+                Enter the Employee ID assigned by your administrator.
+            </p>
         </div>
 
         <div class="form-group">
             <label for="email">Registered Email</label>
-            <input type="email" id="email" name="email"
-                   placeholder="Enter your registered email"
-                   autocomplete="email" required>
+
+            <input
+                type="email"
+                id="email"
+                name="email"
+                placeholder="Enter your registered email"
+                autocomplete="email"
+                required
+            >
         </div>
 
         <div class="form-group">
             <label for="password">Create Password</label>
+
             <div class="password-wrapper">
-                <input type="password" id="password" name="password"
-                       placeholder="Minimum 8 characters"
-                       minlength="8" autocomplete="new-password" required>
-                <button type="button" class="toggle"
-                        onclick="togglePassword('password', this)">👁</button>
+                <input
+                    type="password"
+                    id="password"
+                    name="password"
+                    placeholder="Minimum 8 characters"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <button
+                    type="button"
+                    class="toggle"
+                    onclick="togglePassword('password', this)"
+                >👁</button>
             </div>
         </div>
 
         <div class="form-group">
             <label for="confirm_password">Confirm Password</label>
+
             <div class="password-wrapper">
-                <input type="password" id="confirm_password"
-                       name="confirm_password"
-                       placeholder="Re-enter your password"
-                       minlength="8" autocomplete="new-password" required>
-                <button type="button" class="toggle"
-                        onclick="togglePassword('confirm_password', this)">👁</button>
+                <input
+                    type="password"
+                    id="confirm_password"
+                    name="confirm_password"
+                    placeholder="Re-enter your password"
+                    minlength="8"
+                    autocomplete="new-password"
+                    required
+                >
+
+                <button
+                    type="button"
+                    class="toggle"
+                    onclick="togglePassword('confirm_password', this)"
+                >👁</button>
             </div>
         </div>
 
-        <button type="submit" class="submit-btn">Create Employee Account</button>
+        <button type="submit" class="submit-btn">
+            Create Employee Account
+        </button>
+
     </form>
 
     <div class="links">
+
         Already registered?
-        <a href="{{ url_for('employee_login') }}">Employee Login</a>
+        <a href="{{ url_for('employee_login') }}">
+            Employee Login
+        </a>
+
         <br>
+
         Administrator?
-        <a href="{{ url_for('login') }}">Admin Login</a>
+        <a href="{{ url_for('login') }}">
+            Admin Login
+        </a>
+
+        <br>
+
+        <a href="{{ url_for('portal') }}">
+            Back to Home
+        </a>
+
     </div>
+
 </div>
 
 <script>
 function togglePassword(id, button) {
+
     const field = document.getElementById(id);
-    field.type = field.type === "password" ? "text" : "password";
-    button.textContent = field.type === "password" ? "👁" : "🙈";
+
+    field.type =
+        field.type === "password" ? "text" : "password";
+
+    button.textContent =
+        field.type === "password" ? "👁" : "🙈";
 }
 </script>
+
 </body>
 </html>
