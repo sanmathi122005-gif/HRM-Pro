@@ -1,10 +1,6 @@
 const EMP_API = "/api";
 const emp$ = id => document.getElementById(id);
 
-// -----------------------------------------------------
-// COMMON FUNCTIONS
-// -----------------------------------------------------
-
 async function employeeRequest(url, options = {}) {
     const response = await fetch(EMP_API + url, {
         credentials: "same-origin",
@@ -68,10 +64,6 @@ function employeeEmptyRow(columns, message) {
     `;
 }
 
-// -----------------------------------------------------
-// EMPLOYEE PROFILE
-// -----------------------------------------------------
-
 async function loadEmployeeProfile() {
     try {
         const response = await employeeRequest("/employee/me");
@@ -106,10 +98,6 @@ async function loadEmployeeProfile() {
         employeeMessage(error.message, "error");
     }
 }
-
-// -----------------------------------------------------
-// EMPLOYEE ATTENDANCE
-// -----------------------------------------------------
 
 async function loadEmployeeAttendance() {
     try {
@@ -153,10 +141,6 @@ async function loadEmployeeAttendance() {
         employeeMessage(error.message, "error");
     }
 }
-
-// -----------------------------------------------------
-// EMPLOYEE LEAVE HISTORY
-// -----------------------------------------------------
 
 async function loadEmployeeLeaves() {
     try {
@@ -215,10 +199,6 @@ async function loadEmployeeLeaves() {
     }
 }
 
-// -----------------------------------------------------
-// APPLY FOR LEAVE
-// -----------------------------------------------------
-
 async function submitEmployeeLeave(event) {
     event.preventDefault();
 
@@ -258,11 +238,6 @@ async function submitEmployeeLeave(event) {
     }
 }
 
-
-// -----------------------------------------------------
-// CANCEL EMPLOYEE LEAVE
-// -----------------------------------------------------
-
 async function cancelEmployeeLeave(leaveId) {
 
     const confirmed = confirm(
@@ -289,10 +264,6 @@ async function cancelEmployeeLeave(leaveId) {
         employeeMessage(error.message, "error");
     }
 }
-
-// -----------------------------------------------------
-// EMPLOYEE PAYROLL
-// -----------------------------------------------------
 
 async function loadEmployeePayroll() {
     try {
@@ -335,13 +306,6 @@ async function loadEmployeePayroll() {
         employeeMessage(error.message, "error");
     }
 }
-
-
-
-
-// -----------------------------------------------------
-// CHANGE EMPLOYEE PASSWORD
-// -----------------------------------------------------
 
 async function changeEmployeePassword(event) {
     event.preventDefault();
@@ -387,12 +351,6 @@ async function changeEmployeePassword(event) {
     }
 }
 
-
-
-// -----------------------------------------------------
-// LOAD ALL EMPLOYEE INFORMATION
-// -----------------------------------------------------
-
 async function loadEmployeeDashboard() {
     await Promise.all([
         loadEmployeeProfile(),
@@ -401,10 +359,6 @@ async function loadEmployeeDashboard() {
         loadEmployeePayroll()
     ]);
 }
-
-// -----------------------------------------------------
-// EVENT LISTENERS
-// -----------------------------------------------------
 
 document.addEventListener("DOMContentLoaded", () => {
     emp$("employeeLeaveForm")?.addEventListener(
