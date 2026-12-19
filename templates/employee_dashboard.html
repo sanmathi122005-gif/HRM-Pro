@@ -3,53 +3,23 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
     <title>HRM Pro | Employee Dashboard</title>
-    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v=20261216">
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}?v=20261217">
+
     <style>
-        .employee-welcome {
-            background: linear-gradient(120deg, #153b63, #287e91);
-            color: white;
+        body {
+            background: #f1f5f9;
+        }
+
+        .employee-main {
+            width: 100%;
+            margin: 0;
             padding: 28px;
-            border-radius: 16px;
-            margin-bottom: 24px;
         }
-        .employee-welcome h2 { margin: 0 0 8px; }
-        .employee-welcome p { margin: 0; opacity: .9; }
-        .employee-grid {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-            gap: 18px;
-            margin-bottom: 24px;
-        }
-        .employee-card {
-            background: white;
-            border: 1px solid #e8edf3;
-            border-radius: 14px;
-            padding: 22px;
-            box-shadow: 0 4px 14px rgba(20,40,70,.04);
-        }
-        .employee-card p { color: #718096; margin: 0 0 10px; }
-        .employee-card h2 { margin: 0; color: #203b59; }
-        .employee-section {
-            background: white;
-            border: 1px solid #e8edf3;
-            border-radius: 14px;
-            padding: 22px;
-            margin-bottom: 22px;
-            overflow: hidden;
-        }
-        .employee-section h3 { margin-top: 0; color: #203b59; }
-        .employee-profile {
-            display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-            gap: 18px;
-        }
-        .profile-item small {
-            display: block;
-            color: #718096;
-            margin-bottom: 6px;
-        }
-        .profile-item strong { color: #243b53; }
+
         .employee-topbar {
             display: flex;
             justify-content: space-between;
@@ -58,69 +28,290 @@
             flex-wrap: wrap;
             margin-bottom: 24px;
         }
-        .employee-topbar h1 { margin: 0; color: #203b59; }
+
+        .employee-topbar h1 {
+            margin: 0;
+            color: #203b59;
+        }
+
         .employee-logout {
-            background: #e84b4b;
+            background: #ef4444;
             color: white;
-            border: 0;
+            border: none;
             padding: 10px 20px;
             border-radius: 8px;
             cursor: pointer;
             font-weight: 600;
         }
-        .employee-logout:hover { background: #c93636; }
-        .employee-table-wrap { overflow-x: auto; }
+
+        .employee-logout:hover {
+            background: #dc2626;
+        }
+
+        .employee-welcome {
+            background: linear-gradient(120deg, #153b63, #287e91);
+            color: white;
+            padding: 28px;
+            border-radius: 16px;
+            margin-bottom: 24px;
+        }
+
+        .employee-welcome h2 {
+            margin: 0 0 8px;
+        }
+
+        .employee-welcome p {
+            margin: 0;
+            opacity: .9;
+        }
+
+        .employee-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+            gap: 18px;
+            margin-bottom: 24px;
+        }
+
+        .employee-card,
+        .employee-section {
+            background: white;
+            border: 1px solid #e8edf3;
+            border-radius: 14px;
+            padding: 22px;
+            box-shadow: 0 4px 14px rgba(20,40,70,.04);
+        }
+
+        .employee-card p {
+            color: #718096;
+            margin: 0 0 10px;
+        }
+
+        .employee-card h2 {
+            margin: 0;
+            color: #203b59;
+            font-size: 22px;
+            overflow-wrap: anywhere;
+        }
+
+        .employee-section {
+            margin-bottom: 22px;
+            overflow: hidden;
+        }
+
+        .employee-section h3 {
+            margin-top: 0;
+            margin-bottom: 20px;
+            color: #203b59;
+        }
+
+        .employee-profile {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .profile-item small {
+            display: block;
+            color: #718096;
+            margin-bottom: 7px;
+        }
+
+        .profile-item strong {
+            color: #243b53;
+            overflow-wrap: anywhere;
+        }
+
+        .employee-table-wrap {
+            overflow-x: auto;
+        }
+
         .employee-table {
             width: 100%;
             border-collapse: collapse;
             min-width: 550px;
         }
-        .employee-table th, .employee-table td {
+
+        .employee-table th,
+        .employee-table td {
             padding: 13px 12px;
             border-bottom: 1px solid #edf0f4;
             text-align: left;
         }
+
         .employee-table th {
             color: #60748a;
             background: #f7f9fc;
             font-size: 13px;
         }
-        .employee-empty { color: #8795a5; text-align: center !important; }
-        .employee-status {
+
+        .employee-empty {
+            color: #8795a5;
+            text-align: center !important;
+        }
+
+        .status {
             display: inline-block;
             padding: 5px 10px;
             border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .status-pending {
+            background: #fff4d6;
+            color: #a36b00;
+        }
+
+        .status-approved,
+        .status-present {
             background: #e8f7ee;
             color: #21834b;
-            font-size: 12px;
         }
-        @media(max-width:600px) {
-            .employee-section { padding: 15px; }
-            .employee-welcome { padding: 20px; }
+
+        .status-rejected,
+        .status-absent {
+            background: #feecec;
+            color: #c03939;
+        }
+
+        .employee-form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 18px;
+        }
+
+        .employee-form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .employee-form-group label {
+            color: #334155;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .employee-form-group input,
+        .employee-form-group select,
+        .employee-form-group textarea {
+            width: 100%;
+            padding: 11px 12px;
+            border: 1px solid #d8e0e9;
+            border-radius: 7px;
+            background: #fff;
+            color: #1e293b;
+            font: inherit;
+        }
+
+        .employee-form-group textarea {
+            resize: vertical;
+            min-height: 90px;
+        }
+
+        .employee-full-width {
+            grid-column: 1 / -1;
+        }
+
+        .employee-submit {
+            border: none;
+            border-radius: 7px;
+            padding: 12px 22px;
+            background: #1d4ed8;
+            color: white;
+            font-weight: 600;
+            cursor: pointer;
+        }
+
+        .employee-submit:hover {
+            background: #1e40af;
+        }
+
+        .payslip-btn {
+            display: inline-block;
+            padding: 8px 12px;
+            background: #e8f0ff;
+            color: #1d4ed8;
+            border-radius: 6px;
+            text-decoration: none;
+            font-size: 12px;
+            font-weight: 600;
+            white-space: nowrap;
+        }
+
+        .payslip-btn:hover {
+            background: #d5e4ff;
+        }
+
+        #message {
+            margin-bottom: 18px;
+        }
+
+        .employee-footer {
+            text-align: center;
+            color: #8795a5;
+            padding: 20px;
+        }
+
+        @media(max-width: 600px) {
+            .employee-main {
+                padding: 15px;
+            }
+
+            .employee-section {
+                padding: 16px;
+            }
+
+            .employee-welcome {
+                padding: 20px;
+            }
+
+            .employee-form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .employee-full-width {
+                grid-column: auto;
+            }
         }
     </style>
 </head>
+
 <body>
 
-<main class="main-content" style="margin:0; width:100%; padding:28px;">
+<main class="employee-main">
 
+    <!-- TOPBAR -->
     <header class="employee-topbar">
         <div>
             <h1>Employee Dashboard</h1>
-            <p style="color:#718096; margin:7px 0 0;">Your personal HR workspace</p>
+            <p style="color:#718096; margin-top:7px;">
+                Your personal HR workspace
+            </p>
         </div>
 
         <form action="{{ url_for('logout') }}" method="POST">
-            <button type="submit" class="employee-logout">Logout</button>
+            <button type="submit" class="employee-logout">
+                Logout
+            </button>
         </form>
     </header>
 
+    <div id="message" class="message" hidden></div>
+
+    <!-- WELCOME -->
     <section class="employee-welcome">
-        <h2>Welcome, <span id="employeeName">Employee</span>!</h2>
-        <p>View your employment details, attendance and payroll information.</p>
+        <h2>
+            Welcome, <span id="welcomeName">Employee</span>!
+        </h2>
+        <p>
+            View your personal details, attendance, leave requests and payroll.
+        </p>
     </section>
 
+    <!-- EMPLOYEE SUMMARY -->
     <section class="employee-grid">
+
         <div class="employee-card">
             <p>Employee ID</p>
             <h2 id="employeeId">—</h2>
@@ -140,51 +331,135 @@
             <p>Basic Salary</p>
             <h2 id="employeeSalary">—</h2>
         </div>
+
     </section>
 
+    <!-- MY PROFILE -->
     <section class="employee-section">
+
         <h3>My Profile</h3>
+
         <div class="employee-profile">
+
             <div class="profile-item">
                 <small>Full Name</small>
-                <strong id="profileName">—</strong>
+                <strong id="employeeName">—</strong>
             </div>
+
             <div class="profile-item">
                 <small>Email Address</small>
-                <strong id="profileEmail">—</strong>
+                <strong id="employeeEmail">—</strong>
             </div>
+
             <div class="profile-item">
                 <small>Phone Number</small>
-                <strong id="profilePhone">—</strong>
+                <strong id="employeePhone">—</strong>
             </div>
+
             <div class="profile-item">
                 <small>Joining Date</small>
-                <strong id="profileJoiningDate">—</strong>
+                <strong id="employeeJoiningDate">—</strong>
             </div>
+
         </div>
+
     </section>
 
+    <!-- MY ATTENDANCE -->
     <section class="employee-section">
+
         <h3>My Attendance</h3>
+
         <div class="employee-table-wrap">
             <table class="employee-table">
+
                 <thead>
                     <tr>
                         <th>Date</th>
                         <th>Status</th>
+                        <th>Remarks</th>
                     </tr>
                 </thead>
+
                 <tbody id="employeeAttendanceTable">
-                    <tr><td colspan="2" class="employee-empty">Loading attendance...</td></tr>
+                    <tr>
+                        <td colspan="3" class="employee-empty">
+                            Loading attendance...
+                        </td>
+                    </tr>
                 </tbody>
+
             </table>
         </div>
+
     </section>
 
+    <!-- APPLY FOR LEAVE -->
     <section class="employee-section">
-        <h3>My Leave Information</h3>
+
+        <h3>Apply for Leave</h3>
+
+        <form id="employeeLeaveForm">
+
+            <div class="employee-form-grid">
+
+                <div class="employee-form-group">
+                    <label for="leaveType">Leave Type</label>
+
+                    <select id="leaveType" required>
+                        <option value="">Select Leave Type</option>
+                        <option value="Casual Leave">Casual Leave</option>
+                        <option value="Sick Leave">Sick Leave</option>
+                        <option value="Earned Leave">Earned Leave</option>
+                        <option value="Personal Leave">Personal Leave</option>
+                    </select>
+                </div>
+
+                <div class="employee-form-group">
+                    <label for="leaveFrom">From Date</label>
+
+                    <input type="date"
+                           id="leaveFrom"
+                           required>
+                </div>
+
+                <div class="employee-form-group">
+                    <label for="leaveTo">To Date</label>
+
+                    <input type="date"
+                           id="leaveTo"
+                           required>
+                </div>
+
+                <div class="employee-form-group employee-full-width">
+                    <label for="leaveReason">Reason for Leave</label>
+
+                    <textarea id="leaveReason"
+                              placeholder="Enter your reason for leave..."
+                              required></textarea>
+                </div>
+
+                <div class="employee-full-width">
+                    <button type="submit" class="employee-submit">
+                        Submit Leave Request
+                    </button>
+                </div>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    <!-- MY LEAVE HISTORY -->
+    <section class="employee-section">
+
+        <h3>My Leave Requests</h3>
+
         <div class="employee-table-wrap">
+
             <table class="employee-table">
+
                 <thead>
                     <tr>
                         <th>Leave Type</th>
@@ -194,17 +469,34 @@
                         <th>Status</th>
                     </tr>
                 </thead>
+
                 <tbody id="employeeLeaveTable">
-                    <tr><td colspan="5" class="employee-empty">Leave information will appear here.</td></tr>
+                    <tr>
+                        <td colspan="5" class="employee-empty">
+                            Loading leave requests...
+                        </td>
+                    </tr>
                 </tbody>
+
             </table>
+
         </div>
+
     </section>
 
+    <!-- MY PAYROLL -->
     <section class="employee-section">
-        <h3>My Payroll</h3>
+
+        <h3>My Payroll & Payslips</h3>
+
+        <p style="color:#718096; margin-bottom:18px;">
+            View your monthly salary details and download your payslip.
+        </p>
+
         <div class="employee-table-wrap">
+
             <table class="employee-table">
+
                 <thead>
                     <tr>
                         <th>Month</th>
@@ -212,21 +504,77 @@
                         <th>Allowance</th>
                         <th>Deduction</th>
                         <th>Net Salary</th>
+                        <th>Payslip</th>
                     </tr>
                 </thead>
+
                 <tbody id="employeePayrollTable">
-                    <tr><td colspan="5" class="employee-empty">Loading payroll...</td></tr>
+                    <tr>
+                        <td colspan="6" class="employee-empty">
+                            Loading payroll information...
+                        </td>
+                    </tr>
                 </tbody>
+
             </table>
+
         </div>
+         
+    
     </section>
 
-    <footer style="text-align:center; color:#8795a5; padding:20px;">
+    <!-- CHANGE PASSWORD -->
+    <section class="employee-section">
+
+        <h3>Change Password</h3>
+
+        <form id="changePasswordForm">
+
+            <div class="employee-form-grid">
+
+                <div class="employee-form-group">
+                    <label for="currentPassword">Current Password</label>
+                    <input type="password"
+                           id="currentPassword"
+                           required>
+                </div>
+
+                <div class="employee-form-group">
+                    <label for="newPassword">New Password</label>
+                    <input type="password"
+                           id="newPassword"
+                           minlength="8"
+                           required>
+                </div>
+
+                <div class="employee-form-group">
+                    <label for="confirmPassword">Confirm New Password</label>
+                    <input type="password"
+                           id="confirmPassword"
+                           minlength="8"
+                           required>
+                </div>
+
+                <div class="employee-full-width">
+                    <button type="submit" class="employee-submit">
+                        Update Password
+                    </button>
+                </div>
+
+            </div>
+
+        </form>
+
+    </section>
+
+    <footer class="employee-footer">
         HRM Pro | Employee Self-Service Portal
     </footer>
 
+
 </main>
 
-<script src="{{ url_for('static', filename='employee.js') }}?v=20261216"></script>
+<script src="{{ url_for('static', filename='employee.js') }}?v=20261217"></script>
+
 </body>
 </html>

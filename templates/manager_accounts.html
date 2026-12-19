@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>HRM Pro | HR & Payroll Accounts</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}?v=20261217">
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">H</div>
+            <div>
+                <h2>HRM Pro</h2>
+                <p>Human Resource System</p>
+            </div>
+        </div>
+
+        <div class="menu-title">MAIN MENU</div>
+
+        <nav>
+            <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+                <span>▦</span> Dashboard
+            </a>
+
+            <a href="{{ url_for('manager_accounts') }}"
+               class="nav-link active">
+                <span>♙</span> HR & Payroll Accounts
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="admin-avatar">A</div>
+            <div>
+                <strong>Administrator</strong>
+                <small>Administrator</small>
+            </div>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+
+            <div>
+                <h1>HR & Payroll Accounts</h1>
+                <p>Create and manage HR and Payroll accounts.</p>
+            </div>
+
+            <div class="topbar-right">
+
+                <span class="online-status">● System Online</span>
+
+                <form action="{{ url_for('logout') }}"
+                      method="POST"
+                      class="admin-logout-form">
+
+                    <button type="submit" class="admin-logout-btn">
+                        Logout
+                    </button>
+
+                </form>
+
+            </div>
+
+        </header>
+
+        <div id="managerMessage" class="toast hidden"></div>
+
+        <section class="content-card">
+
+            <div class="card-heading">
+                <div>
+                    <h3>Create HR / Payroll Account</h3>
+                    <p>Register a new HR or Payroll account.</p>
+                </div>
+            </div>
+
+            <form id="managerForm">
+
+                <div class="form-grid">
+
+                    <div class="form-group">
+                        <label for="managerName">Name *</label>
+
+                        <input type="text"
+                               id="managerName"
+                               placeholder="Enter name"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="managerEmail">Email Address *</label>
+
+                        <input type="email"
+                               id="managerEmail"
+                               placeholder="Enter email address"
+                               required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="managerRole">Account Role *</label>
+
+                        <select id="managerRole" required>
+                            <option value="">Select Account Role</option>
+                            <option value="hr_manager">HR</option>
+                            <option value="payroll_manager">Payroll Manager</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="managerPassword">Password *</label>
+
+                        <input type="password"
+                               id="managerPassword"
+                               minlength="8"
+                               placeholder="Minimum 8 characters"
+                               required>
+                    </div>
+
+                    <div class="form-actions">
+
+                        <button type="submit" class="primary-btn">
+                            Create Account
+                        </button>
+
+                        <button type="reset" class="secondary-btn">
+                            Clear
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </form>
+
+        </section>
+
+        <section class="content-card">
+
+            <div class="card-heading">
+
+                <div>
+                    <h3>Registered HR & Payroll Accounts</h3>
+                    <p>View and manage created accounts.</p>
+                </div>
+
+                <button type="button"
+                        class="primary-btn"
+                        onclick="loadManagers()">
+                    Refresh
+                </button>
+
+            </div>
+
+            <div class="table-wrapper">
+
+                <table>
+
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Name</th>
+                            <th>Email Address</th>
+                            <th>Account Role</th>
+                            <th>Created Date</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+
+                    <tbody id="managerTableBody">
+                        <tr>
+                            <td colspan="6" class="empty">
+                                Loading accounts...
+                            </td>
+                        </tr>
+                    </tbody>
+
+                </table>
+
+            </div>
+
+        </section>
+
+        <div class="footer">
+            HRM Pro | Human Resource and Payroll Management System
+        </div>
+
+    </main>
+
+</div>
+
+<script>
+
+const messageBox = document.getElementById("managerMessage");
+
+function showMessage(message, success) {
+
+    messageBox.className = success
+        ? "toast message success"
+        : "toast message error";
+
+    messageBox.textContent = message;
+
+}
+
+async function loadManagers() {
+
+    const tbody =
+        document.getElementById("managerTableBody");
+
+    tbody.innerHTML =
+        '<tr><td colspan="6" class="empty">Loading accounts...</td></tr>';
+
+    try {
+
+        const response = await fetch("/api/managers");
+
+        const managers = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                managers.error || "Unable to load accounts."
+            );
+        }
+
+        if (managers.length === 0) {
+
+            tbody.innerHTML =
+                '<tr><td colspan="6" class="empty">No accounts found.</td></tr>';
+
+            return;
+        }
+
+        tbody.innerHTML = "";
+
+        managers.forEach(manager => {
+
+            const row = document.createElement("tr");
+
+            const values = [
+                manager.id,
+                manager.name,
+                manager.email,
+                manager.role === "hr_manager"
+                    ? "HR"
+                    : "Payroll Manager",
+                manager.created_at || "-"
+            ];
+
+            values.forEach(value => {
+
+                const cell = document.createElement("td");
+
+                cell.textContent = value;
+
+                row.appendChild(cell);
+
+            });
+
+            const actionCell = document.createElement("td");
+
+            const deleteButton =
+                document.createElement("button");
+
+            deleteButton.type = "button";
+            deleteButton.textContent = "Delete";
+            deleteButton.className = "delete-btn";
+
+            deleteButton.addEventListener("click", function() {
+                deleteManager(manager.id);
+            });
+
+            actionCell.appendChild(deleteButton);
+
+            row.appendChild(actionCell);
+
+            tbody.appendChild(row);
+
+        });
+
+    } catch (error) {
+
+        tbody.innerHTML =
+            '<tr><td colspan="6" class="empty">Unable to load accounts.</td></tr>';
+
+        showMessage(error.message, false);
+
+    }
+
+}
+
+document.getElementById("managerForm")
+.addEventListener("submit", async function(event) {
+
+    event.preventDefault();
+
+    const managerData = {
+
+        name: document.getElementById("managerName").value.trim(),
+
+        email: document.getElementById("managerEmail").value.trim(),
+
+        role: document.getElementById("managerRole").value,
+
+        password: document.getElementById("managerPassword").value
+
+    };
+
+    try {
+
+        const response = await fetch("/api/managers", {
+
+            method: "POST",
+
+            headers: {
+                "Content-Type": "application/json"
+            },
+
+            body: JSON.stringify(managerData)
+
+        });
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.error || "Account creation failed."
+            );
+        }
+
+        showMessage(result.message, true);
+
+        this.reset();
+
+        loadManagers();
+
+    } catch (error) {
+
+        showMessage(error.message, false);
+
+    }
+
+});
+
+async function deleteManager(managerId) {
+
+    if (!confirm("Are you sure you want to delete this account?")) {
+        return;
+    }
+
+    try {
+
+        const response = await fetch(
+            "/api/managers/" + managerId,
+            {
+                method: "DELETE"
+            }
+        );
+
+        const result = await response.json();
+
+        if (!response.ok) {
+            throw new Error(
+                result.error || "Unable to delete account."
+            );
+        }
+
+        showMessage(result.message, true);
+
+        loadManagers();
+
+    } catch (error) {
+
+        showMessage(error.message, false);
+
+    }
+
+}
+
+loadManagers();
+
+</script>
+
+</body>
+</html>

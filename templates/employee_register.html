@@ -51,6 +51,11 @@
             margin-bottom: 22px;
         }
 
+        h3 {
+            text-align: center;
+            color: #1e293b;
+            margin-bottom: 20px;
+        }
         .form-group {
             margin-bottom: 17px;
         }
@@ -153,19 +158,32 @@
             margin-top: 6px;
             line-height: 1.5;
         }
+
+
+        .icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            border-radius: 10px;
+            background: #dbeafe;
+            color: #0f766e;
+            font-size: 23px;
+            font-weight: bold;
+        }
+
     </style>
 </head>
 
 <body>
 
 <div class="container">
-
-    <div class="logo">
-        <h1>HRM Pro</h1>
-        <p>Human Resource Management System</p>
+    <div class="heading">
+        <div class="icon">E</div>
+        <h3>Employee Registration</h3>
     </div>
-
-    <h2>Employee Registration</h2>
 
     {% if error %}
         <div class="message error">{{ error }}</div>
@@ -259,7 +277,7 @@
         </div>
 
         <button type="submit" class="submit-btn">
-            Create Employee Account
+            Register
         </button>
 
     </form>

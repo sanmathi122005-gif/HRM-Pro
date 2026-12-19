@@ -13,19 +13,22 @@
             font-family: Arial, Helvetica, sans-serif;
         }
 
-        body {
+        
+           body {
             min-height: 100vh;
             display: flex;
+            flex-direction: column;
             align-items: center;
             justify-content: center;
             padding: 20px;
             background: linear-gradient(135deg, #1e3a8a, #6366f1);
             color: #1e293b;
-        }
+        }    
+
 
         .container {
             width: 100%;
-            max-width: 760px;
+            max-width: 900px;
             background: #ffffff;
             border: 1px solid #e2e8f0;
             border-radius: 14px;
@@ -145,6 +148,16 @@
             color: #0f766e;
         }
 
+        .hr-icon {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+        .payroll-icon {
+            background: #dcfce7;
+            color: #15803d;
+        }
+
         .account-heading h2 {
             font-size: 16px;
             color: #1e293b;
@@ -189,15 +202,34 @@
             background: #0f766e;
         }
 
+        .hr-btn {
+            background: #2563eb;
+            color: white;
+        }
+
+        .hr-btn:hover {
+            background: #1d4ed8;
+        }
+
+        .payroll-btn {
+            background: #16a34a;
+            color: white;
+        }
+
+        .payroll-btn:hover {
+            background: #15803d;
+        }
+
         .register-link {
-            background: #ffffff;
-            border: 1px solid #cbd5e1;
-            color: #475569;
+            background: #eef2ff;
+            border: 1px solid #c7d2fe;
+            color: #2c2c2e;
+            font-weight: bold;
         }
 
         .register-link:hover {
-            background: #f8fafc;
-            border-color: #94a3b8;
+            background: #e0e7ff;
+            border-color: #b9bac1;
         }
 
         footer {
@@ -254,6 +286,7 @@
 
         <section class="account-options">
 
+            <!-- ADMIN -->
             <div class="account-card">
 
                 <div class="account-heading">
@@ -266,7 +299,8 @@
                     payroll and HR reports.
                 </p>
 
-                <a href="{{ url_for('login') }}" class="btn admin-btn">
+                <a href="{{ url_for('login') }}"
+                   class="btn admin-btn">
                     Admin Login
                 </a>
 
@@ -277,6 +311,7 @@
 
             </div>
 
+            <!-- EMPLOYEE -->
             <div class="account-card">
 
                 <div class="account-heading">
@@ -296,7 +331,57 @@
 
                 <a href="{{ url_for('employee_register') }}"
                    class="btn register-link">
-                    Employee Registration
+                    Create Employee Account
+                </a>
+
+            </div>
+
+            <!-- HR MANAGER -->
+            <div class="account-card">
+
+                <div class="account-heading">
+                    <div class="account-icon hr-icon">H</div>
+                    <h2>HR Manager</h2>
+                </div>
+
+                <p class="account-description">
+                    Manage employee information, attendance,
+                    leave approvals and HR reports.
+                </p>
+
+                <a href="{{ url_for('hr_login') }}"
+                   class="btn hr-btn">
+                    HR Manager Login
+                </a>
+
+                <a href="{{ url_for('hr_register') }}"
+                   class="btn register-link">
+                    Create HR Manager Account
+                </a>
+
+            </div>
+
+            <!-- PAYROLL MANAGER -->
+            <div class="account-card">
+
+                <div class="account-heading">
+                    <div class="account-icon payroll-icon">P</div>
+                    <h2>Payroll Manager</h2>
+                </div>
+
+                <p class="account-description">
+                    Manage salary processing, payroll records,
+                    payslips and payroll reports.
+                </p>
+
+                <a href="{{ url_for('payroll_login') }}"
+                   class="btn payroll-btn">
+                    Payroll Manager Login
+                </a>
+
+                <a href="{{ url_for('payroll_register') }}"
+                   class="btn register-link">
+                    Create Payroll Manager Account
                 </a>
 
             </div>
@@ -309,8 +394,8 @@
 
     </main>
 
-    <p style="text-align:center;font-size:11px;color:#64748b;margin-top:16px;">
-        Updated Build 16-12-2026
+    <p style="text-align:center;font-size:11px;color: #e0e7ff;margin-top:12px;">
+        All Rights Reserved
     </p>
 
 </body>

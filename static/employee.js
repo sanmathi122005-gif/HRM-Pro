@@ -293,6 +293,59 @@ async function loadEmployeePayroll() {
     }
 }
 
+
+
+
+// -----------------------------------------------------
+// CHANGE EMPLOYEE PASSWORD
+// -----------------------------------------------------
+
+async function changeEmployeePassword(event) {
+    event.preventDefault();
+
+    const currentPassword = emp$("currentPassword").value;
+    const newPassword = emp$("newPassword").value;
+    const confirmPassword = emp$("confirmPassword").value;
+
+    if (newPassword.length < 8) {
+        employeeMessage(
+            "New password must contain at least 8 characters.",
+            "error"
+        );
+        return;
+    }
+
+    if (newPassword !== confirmPassword) {
+        employeeMessage(
+            "New password and confirm password do not match.",
+            "error"
+        );
+        return;
+    }
+
+    try {
+        const response = await employeeRequest("/change-password", {
+            method: "POST",
+            body: JSON.stringify({
+                current_password: currentPassword,
+                new_password: newPassword,
+                confirm_password: confirmPassword
+            })
+        });
+
+        employeeMessage(
+            response.message || "Password changed successfully."
+        );
+
+        emp$("changePasswordForm").reset();
+
+    } catch (error) {
+        employeeMessage(error.message, "error");
+    }
+}
+
+
+
 // -----------------------------------------------------
 // LOAD ALL EMPLOYEE INFORMATION
 // -----------------------------------------------------
@@ -314,6 +367,11 @@ document.addEventListener("DOMContentLoaded", () => {
     emp$("employeeLeaveForm")?.addEventListener(
         "submit",
         submitEmployeeLeave
+    );
+
+    emp$("changePasswordForm")?.addEventListener(
+        "submit",
+        changeEmployeePassword
     );
 
     loadEmployeeDashboard();

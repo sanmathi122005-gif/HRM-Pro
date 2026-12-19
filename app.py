@@ -27,9 +27,6 @@ from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 
 
-# ==================================================
-# APPLICATION CONFIGURATION
-# ==================================================
 
 app = Flask(__name__)
 
@@ -48,10 +45,6 @@ app.config.update(
 )
 
 
-# ==================================================
-# PREVENT BROWSER CACHING
-# ==================================================
-
 @app.after_request
 def prevent_cache(response):
     response.headers["Cache-Control"] = (
@@ -62,10 +55,6 @@ def prevent_cache(response):
     response.headers["Vary"] = "Cookie"
     return response
 
-
-# ==================================================
-# DATABASE CONNECTION
-# ==================================================
 
 def get_db():
     conn = sqlite3.connect(DB)
@@ -89,10 +78,6 @@ def employee_id_from_input(value):
 
     return int(value)
 
-
-# ==================================================
-# DATABASE INITIALIZATION
-# ==================================================
 
 def init_db():
     conn = get_db()
@@ -171,15 +156,26 @@ def init_db():
             )
         """)
 
+        
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS manager_accounts (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                name TEXT NOT NULL,
+                email TEXT NOT NULL UNIQUE,
+                role TEXT NOT NULL CHECK (
+                    role IN ('hr_manager', 'payroll_manager')
+                ),
+                password TEXT NOT NULL,
+                created_at TEXT DEFAULT CURRENT_TIMESTAMP
+            )
+        """)
+
+
         conn.commit()
 
     finally:
         conn.close()
 
-
-# ==================================================
-# AUTHENTICATION DECORATORS
-# ==================================================
 
 def admin_required(view_function):
 
@@ -227,18 +223,19 @@ def employee_required(view_function):
     return wrapper
 
 
+
 def any_login_required(view_function):
 
     @wraps(view_function)
     def wrapper(*args, **kwargs):
 
-        if session.get("role") not in ["admin", "employee"]:
+        if session.get("role") not in [
+            "admin", "employee", "hr_manager", "payroll_manager"
+        ]:
             session.clear()
 
             if request.path.startswith("/api/"):
-                return jsonify({
-                    "error": "Please login."
-                }), 401
+                return jsonify({"error": "Please login."}), 401
 
             return redirect(url_for("portal"))
 
@@ -247,9 +244,56 @@ def any_login_required(view_function):
     return wrapper
 
 
-# ==================================================
-# PORTAL
-# ==================================================
+def manager_required(view_function):
+
+    @wraps(view_function)
+    def wrapper(*args, **kwargs):
+
+        if (
+            session.get("role") not in ["hr_manager", "payroll_manager"]
+            or not session.get("manager_id")
+        ):
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Manager login required."}), 401
+
+            return redirect(url_for("manager_login"))
+
+        return view_function(*args, **kwargs)
+
+    return wrapper
+
+
+def hr_access_required(view_function):
+
+    @wraps(view_function)
+    def wrapper(*args, **kwargs):
+
+        if session.get("role") not in ["admin", "hr_manager"]:
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "HR Manager access required."}), 403
+
+            return redirect(url_for("portal"))
+
+        return view_function(*args, **kwargs)
+
+    return wrapper
+
+
+def payroll_access_required(view_function):
+
+    @wraps(view_function)
+    def wrapper(*args, **kwargs):
+
+        if session.get("role") not in ["admin", "payroll_manager"]:
+            if request.path.startswith("/api/"):
+                return jsonify({"error": "Payroll Manager access required."}), 403
+
+            return redirect(url_for("portal"))
+
+        return view_function(*args, **kwargs)
+
+    return wrapper
+
 
 @app.route("/")
 def portal():
@@ -260,12 +304,13 @@ def portal():
     if session.get("role") == "employee":
         return redirect(url_for("employee_dashboard"))
 
+    if session.get("role") in [
+        "hr_manager", "payroll_manager"
+    ]:
+        return redirect(url_for("manager_dashboard"))
+
     return render_template("portal.html")
 
-
-# ==================================================
-# ADMIN REGISTRATION
-# ==================================================
 
 @app.route("/register", methods=["GET", "POST"])
 def register():
@@ -326,10 +371,6 @@ def register():
     return render_template("register.html", error=error)
 
 
-# ==================================================
-# ADMIN LOGIN
-# ==================================================
-
 @app.route("/login", methods=["GET", "POST"])
 def login():
 
@@ -374,10 +415,6 @@ def login():
 
     return render_template("login.html", error=error)
 
-
-# ==================================================
-# EMPLOYEE REGISTRATION
-# ==================================================
 
 @app.route("/employee/register", methods=["GET", "POST"])
 def employee_register():
@@ -471,10 +508,6 @@ def employee_register():
     )
 
 
-# ==================================================
-# EMPLOYEE LOGIN
-# ==================================================
-
 @app.route("/employee/login", methods=["GET", "POST"])
 def employee_login():
 
@@ -529,9 +562,407 @@ def employee_login():
     )
 
 
-# ==================================================
-# LOGOUT
-# ==================================================
+
+@app.route("/manager/login", methods=["GET", "POST"])
+def manager_login():
+
+    if session.get("role") == "hr_manager":
+        return redirect(url_for("manager_dashboard"))
+
+    if session.get("role") == "payroll_manager":
+        return redirect(url_for("manager_dashboard"))
+
+    error = None
+
+    if request.method == "POST":
+
+        email = request.form.get(
+            "email", ""
+        ).strip().lower()
+
+        password = request.form.get("password", "")
+
+        conn = get_db()
+
+        try:
+            account = conn.execute("""
+                SELECT *
+                FROM manager_accounts
+                WHERE email = ?
+            """, (email,)).fetchone()
+
+        finally:
+            conn.close()
+
+        if account and check_password_hash(
+            account["password"], password
+        ):
+
+            session.clear()
+
+            session["role"] = account["role"]
+            session["manager_id"] = account["id"]
+            session["manager_name"] = account["name"]
+            session["manager_email"] = account["email"]
+
+            session.permanent = True
+
+            return redirect(url_for("manager_dashboard"))
+
+        error = "Invalid email or password."
+
+    return render_template(
+        "manager_login.html",
+        error=error
+    )
+
+
+
+# -----------------------------------------------------
+# HR MANAGER LOGIN
+# -----------------------------------------------------
+
+@app.route("/hr/login", methods=["GET", "POST"])
+def hr_login():
+
+    if session.get("role") in ["hr_manager", "payroll_manager"]:
+        return redirect(url_for("manager_dashboard"))
+
+    error = None
+
+    if request.method == "POST":
+
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        conn = get_db()
+
+        try:
+            account = conn.execute("""
+                SELECT *
+                FROM manager_accounts
+                WHERE email = ?
+            """, (email,)).fetchone()
+
+        finally:
+            conn.close()
+
+        if (
+            account
+            and account["role"] == "hr_manager"
+            and check_password_hash(account["password"], password)
+        ):
+
+            session.clear()
+
+            session["role"] = "hr_manager"
+            session["manager_id"] = account["id"]
+            session["manager_name"] = account["name"]
+            session["manager_email"] = account["email"]
+
+            session.permanent = True
+
+            return redirect(url_for("manager_dashboard"))
+
+        error = "Invalid HR Manager email or password."
+
+    return render_template("hr_login.html", error=error)
+
+
+# -----------------------------------------------------
+# PAYROLL MANAGER LOGIN
+# -----------------------------------------------------
+
+@app.route("/payroll/login", methods=["GET", "POST"])
+def payroll_login():
+
+    if session.get("role") in ["hr_manager", "payroll_manager"]:
+        return redirect(url_for("manager_dashboard"))
+
+    error = None
+
+    if request.method == "POST":
+
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+
+        conn = get_db()
+
+        try:
+            account = conn.execute("""
+                SELECT *
+                FROM manager_accounts
+                WHERE email = ?
+            """, (email,)).fetchone()
+
+        finally:
+            conn.close()
+
+        if (
+            account
+            and account["role"] == "payroll_manager"
+            and check_password_hash(account["password"], password)
+        ):
+
+            session.clear()
+
+            session["role"] = "payroll_manager"
+            session["manager_id"] = account["id"]
+            session["manager_name"] = account["name"]
+            session["manager_email"] = account["email"]
+
+            session.permanent = True
+
+            return redirect(url_for("manager_dashboard"))
+
+        error = "Invalid Payroll Manager email or password."
+
+    return render_template("payroll_login.html", error=error)
+
+
+
+# -----------------------------------------------------
+# HR MANAGER REGISTRATION
+# -----------------------------------------------------
+
+@app.route("/hr/register", methods=["GET", "POST"])
+def hr_register():
+
+    error = None
+
+    if request.method == "POST":
+
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if not name or not email or not password or not confirm_password:
+            error = "All fields are required."
+
+        elif len(password) < 8:
+            error = "Password must contain at least 8 characters."
+
+        elif password != confirm_password:
+            error = "Passwords do not match."
+
+        else:
+            conn = get_db()
+
+            try:
+                existing = conn.execute("""
+                    SELECT id FROM manager_accounts
+                    WHERE email = ?
+                """, (email,)).fetchone()
+
+                if existing:
+                    error = "This email is already registered."
+
+                else:
+                    hashed_password = generate_password_hash(password)
+
+                    conn.execute("""
+                        INSERT INTO manager_accounts
+                        (name, email, role, password)
+                        VALUES (?, ?, ?, ?)
+                    """, (
+                        name,
+                        email,
+                        "hr_manager",
+                        hashed_password
+                    ))
+
+                    conn.commit()
+
+                    return redirect(url_for("hr_login"))
+
+            finally:
+                conn.close()
+
+    return render_template("hr_register.html", error=error)
+
+
+
+# -----------------------------------------------------
+# PAYROLL MANAGER REGISTRATION
+# -----------------------------------------------------
+
+@app.route("/payroll/register", methods=["GET", "POST"])
+def payroll_register():
+
+    error = None
+
+    if request.method == "POST":
+
+        name = request.form.get("name", "").strip()
+        email = request.form.get("email", "").strip().lower()
+        password = request.form.get("password", "")
+        confirm_password = request.form.get("confirm_password", "")
+
+        if not name or not email or not password or not confirm_password:
+            error = "All fields are required."
+
+        elif len(password) < 8:
+            error = "Password must contain at least 8 characters."
+
+        elif password != confirm_password:
+            error = "Passwords do not match."
+
+        else:
+            conn = get_db()
+
+            try:
+                existing = conn.execute("""
+                    SELECT id FROM manager_accounts
+                    WHERE email = ?
+                """, (email,)).fetchone()
+
+                if existing:
+                    error = "This email is already registered."
+
+                else:
+                    hashed_password = generate_password_hash(password)
+
+                    conn.execute("""
+                        INSERT INTO manager_accounts
+                        (name, email, role, password)
+                        VALUES (?, ?, ?, ?)
+                    """, (
+                        name,
+                        email,
+                        "payroll_manager",
+                        hashed_password
+                    ))
+
+                    conn.commit()
+
+                    return redirect(url_for("payroll_login"))
+
+            finally:
+                conn.close()
+
+    return render_template("payroll_register.html", error=error)
+
+
+@app.route("/manager/register")
+@admin_required
+def manager_register():
+
+    return render_template("manager_register.html")
+
+@app.route("/manager")
+@manager_required
+def manager_dashboard():
+
+    return render_template(
+        "manager_dashboard.html",
+        role=session.get("role"),
+        manager_name=session.get("manager_name")
+    )
+
+
+@app.route("/api/managers", methods=["GET", "POST"])
+@admin_required
+def manage_managers():
+
+    conn = get_db()
+
+    try:
+        # Display all manager accounts
+        if request.method == "GET":
+
+            managers = conn.execute("""
+                SELECT id, name, email, role, created_at
+                FROM manager_accounts
+                ORDER BY id DESC
+            """).fetchall()
+
+            return jsonify([
+                dict(manager) for manager in managers
+            ])
+
+        # Create a new manager account
+        data = request.get_json(silent=True) or {}
+
+        name = data.get("name", "").strip()
+        email = data.get("email", "").strip().lower()
+        role = data.get("role", "").strip()
+        password = data.get("password", "")
+
+        if not name or not email or not password or not role:
+            return jsonify({
+                "error": "All fields are required."
+            }), 400
+
+        if role not in ["hr_manager", "payroll_manager"]:
+            return jsonify({
+                "error": "Invalid manager role."
+            }), 400
+
+        if len(password) < 8:
+            return jsonify({
+                "error": "Password must contain at least 8 characters."
+            }), 400
+
+        existing = conn.execute("""
+            SELECT id FROM manager_accounts
+            WHERE email = ?
+        """, (email,)).fetchone()
+
+        if existing:
+            return jsonify({
+                "error": "This email is already registered."
+            }), 409
+
+        hashed_password = generate_password_hash(password)
+
+        conn.execute("""
+            INSERT INTO manager_accounts
+            (name, email, role, password)
+            VALUES (?, ?, ?, ?)
+        """, (name, email, role, hashed_password))
+
+        conn.commit()
+
+        return jsonify({
+            "message": "Manager account created successfully."
+        }), 201
+
+    finally:
+        conn.close()
+
+
+@app.route("/api/managers/<int:manager_id>", methods=["DELETE"])
+@admin_required
+def delete_manager(manager_id):
+
+    conn = get_db()
+
+    try:
+        manager = conn.execute("""
+            SELECT id FROM manager_accounts
+            WHERE id = ?
+        """, (manager_id,)).fetchone()
+
+        if not manager:
+            return jsonify({
+                "error": "Manager account not found."
+            }), 404
+
+        conn.execute("""
+            DELETE FROM manager_accounts
+            WHERE id = ?
+        """, (manager_id,))
+
+        conn.commit()
+
+        return jsonify({
+            "message": "Manager account deleted successfully."
+        })
+
+    finally:
+        conn.close()
+
 
 @app.route("/logout", methods=["POST"])
 @any_login_required
@@ -542,20 +973,12 @@ def logout():
     return redirect(url_for("portal"))
 
 
-# ==================================================
-# ADMIN DASHBOARD
-# ==================================================
-
 @app.route("/admin")
 @admin_required
 def admin_dashboard():
 
     return render_template("index.html")
 
-
-# ==================================================
-# EMPLOYEE DASHBOARD
-# ==================================================
 
 @app.route("/employee")
 @employee_required
@@ -564,62 +987,92 @@ def employee_dashboard():
     return render_template("employee_dashboard.html")
 
 
-# ==================================================
-# EMPLOYEE MANAGEMENT - ADMIN ONLY
-# ==================================================
 
 @app.route("/api/employees", methods=["GET", "POST"])
-@admin_required
+@any_login_required
 def employees():
 
+    role = session.get("role")
     conn = get_db()
 
-    if request.method == "POST":
-
-        data = request.get_json() or {}
-
-        try:
-            name = data.get("name", "").strip()
-
-            if not name:
-                return jsonify({"error": "Employee name is required."}), 400
-
-            salary = float(data["basic_salary"])
-
-            if salary < 0:
-                return jsonify({"error": "Salary cannot be negative."}), 400
-
-            conn.execute("""
-                INSERT INTO employees (
-                    name, email, phone, department,
-                    designation, basic_salary, joining_date
-                )
-                VALUES (?, ?, ?, ?, ?, ?, ?)
-            """, (
-                name,
-                data.get("email"),
-                data.get("phone"),
-                data.get("department"),
-                data.get("designation"),
-                salary,
-                data.get("joining_date")
-            ))
-
-            conn.commit()
-
-            return jsonify({
-                "message": "Employee added successfully."
-            }), 201
-
-        except (KeyError, ValueError, TypeError) as error:
-            return jsonify({"error": str(error)}), 400
-
-        finally:
-            conn.close()
-
     try:
+        if request.method == "POST":
+
+            if role not in ["admin", "hr_manager"]:
+                return jsonify({
+                    "error": "You do not have permission to add employees."
+                }), 403
+
+            data = request.get_json(silent=True) or {}
+
+            try:
+                name = data.get("name", "").strip()
+
+                if not name:
+                    return jsonify({
+                        "error": "Employee name is required."
+                    }), 400
+
+                salary = float(data["basic_salary"])
+
+                if salary < 0:
+                    return jsonify({
+                        "error": "Salary cannot be negative."
+                    }), 400
+
+                conn.execute("""
+                    INSERT INTO employees (
+                        name, email, phone, department,
+                        designation, basic_salary, joining_date
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, ?)
+                """, (
+                    name,
+                    data.get("email"),
+                    data.get("phone"),
+                    data.get("department"),
+                    data.get("designation"),
+                    salary,
+                    data.get("joining_date")
+                ))
+
+                conn.commit()
+
+                return jsonify({
+                    "message": "Employee added successfully."
+                }), 201
+
+            except (KeyError, ValueError, TypeError) as error:
+                return jsonify({"error": str(error)}), 400
+
+        if role == "employee":
+
+            record = conn.execute("""
+                SELECT *
+                FROM employees
+                WHERE id = ?
+            """, (session["employee_id"],)).fetchone()
+
+            if record is None:
+                return jsonify({
+                    "error": "Employee record not found."
+                }), 404
+
+            return jsonify([dict(record)])
+
+        if role == "payroll_manager":
+
+            records = conn.execute("""
+                SELECT id, name, department, designation
+                FROM employees
+                ORDER BY id DESC
+            """).fetchall()
+
+            return jsonify([dict(row) for row in records])
+
         records = conn.execute("""
-            SELECT * FROM employees
+            SELECT *
+            FROM employees
             ORDER BY id DESC
         """).fetchall()
 
@@ -633,69 +1086,81 @@ def employees():
     "/api/employees/<int:employee_id>",
     methods=["PUT", "DELETE"]
 )
-@admin_required
+@any_login_required
 def employee_detail(employee_id):
 
+    role = session.get("role")
     conn = get_db()
 
-    if request.method == "PUT":
-
-        data = request.get_json() or {}
-
-        try:
-            name = data.get("name", "").strip()
-            salary = float(data["basic_salary"])
-
-            if not name or salary < 0:
-                return jsonify({
-                    "error": "Enter a valid name and salary."
-                }), 400
-
-            cursor = conn.execute("""
-                UPDATE employees
-                SET
-                    name = ?,
-                    email = ?,
-                    phone = ?,
-                    department = ?,
-                    designation = ?,
-                    basic_salary = ?,
-                    joining_date = ?
-                WHERE id = ?
-            """, (
-                name,
-                data.get("email"),
-                data.get("phone"),
-                data.get("department"),
-                data.get("designation"),
-                salary,
-                data.get("joining_date"),
-                employee_id
-            ))
-
-            if cursor.rowcount == 0:
-                return jsonify({"error": "Employee not found."}), 404
-
-            conn.commit()
-
-            return jsonify({
-                "message": "Employee updated successfully."
-            })
-
-        except (KeyError, ValueError, TypeError) as error:
-            return jsonify({"error": str(error)}), 400
-
-        finally:
-            conn.close()
-
     try:
+        if request.method == "PUT":
+
+            if role not in ["admin", "hr_manager"]:
+                return jsonify({
+                    "error": "You do not have permission to update employees."
+                }), 403
+
+            data = request.get_json(silent=True) or {}
+
+            try:
+                name = data.get("name", "").strip()
+                salary = float(data["basic_salary"])
+
+                if not name or salary < 0:
+                    return jsonify({
+                        "error": "Enter a valid name and salary."
+                    }), 400
+
+                cursor = conn.execute("""
+                    UPDATE employees
+                    SET
+                        name = ?,
+                        email = ?,
+                        phone = ?,
+                        department = ?,
+                        designation = ?,
+                        basic_salary = ?,
+                        joining_date = ?
+                    WHERE id = ?
+                """, (
+                    name,
+                    data.get("email"),
+                    data.get("phone"),
+                    data.get("department"),
+                    data.get("designation"),
+                    salary,
+                    data.get("joining_date"),
+                    employee_id
+                ))
+
+                if cursor.rowcount == 0:
+                    return jsonify({
+                        "error": "Employee not found."
+                    }), 404
+
+                conn.commit()
+
+                return jsonify({
+                    "message": "Employee updated successfully."
+                })
+
+            except (KeyError, ValueError, TypeError) as error:
+                return jsonify({"error": str(error)}), 400
+
+        if role != "admin":
+            return jsonify({
+                "error": "Only Admin can delete employees."
+            }), 403
+
         cursor = conn.execute(
             "DELETE FROM employees WHERE id = ?",
             (employee_id,)
         )
 
         if cursor.rowcount == 0:
-            return jsonify({"error": "Employee not found."}), 404
+            return jsonify({
+                "error": "Employee not found."
+            }), 404
 
         conn.commit()
 
@@ -715,71 +1180,76 @@ def employee_detail(employee_id):
         conn.close()
 
 
-# ==================================================
-# ATTENDANCE MANAGEMENT - ADMIN ONLY
-# ==================================================
-
 @app.route("/api/attendance", methods=["GET", "POST"])
-@admin_required
+@any_login_required
 def attendance():
 
+    role = session.get("role")
     conn = get_db()
 
-    if request.method == "POST":
-
-        data = request.get_json() or {}
-
-        try:
-            employee_id = int(data["employee_id"])
-            attendance_date = data["attendance_date"]
-            status = data["status"]
-
-            if status not in ["Present", "Absent", "Late"]:
-                return jsonify({"error": "Invalid attendance status."}), 400
-
-            datetime.strptime(attendance_date, "%Y-%m-%d")
-
-            conn.execute("""
-                INSERT INTO attendance
-                (employee_id, attendance_date, status)
-                VALUES (?, ?, ?)
-            """, (
-                employee_id,
-                attendance_date,
-                status
-            ))
-
-            conn.commit()
-
-            return jsonify({
-                "message": "Attendance recorded successfully."
-            }), 201
-
-        except sqlite3.IntegrityError:
-            return jsonify({
-                "error": (
-                    "Attendance already exists for this employee "
-                    "and date, or employee does not exist."
-                )
-            }), 400
-
-        except (KeyError, ValueError, TypeError) as error:
-            return jsonify({"error": str(error)}), 400
-
-        finally:
-            conn.close()
-
     try:
-        records = conn.execute("""
-            SELECT
-                attendance.*,
-                employees.name
-            FROM attendance
-            JOIN employees
-            ON attendance.employee_id = employees.id
-            ORDER BY attendance.attendance_date DESC,
-                     attendance.id DESC
-        """).fetchall()
+        if request.method == "POST":
+
+            if role not in ["admin", "hr_manager"]:
+                return jsonify({
+                    "error": "You do not have permission to manage attendance."
+                }), 403
+
+            data = request.get_json(silent=True) or {}
+
+            try:
+                employee_id = int(data["employee_id"])
+                attendance_date = data["attendance_date"]
+                status = data["status"]
+
+                datetime.strptime(attendance_date, "%Y-%m-%d")
+
+                if status not in ["Present", "Absent", "Late"]:
+                    return jsonify({
+                        "error": "Invalid attendance status."
+                    }), 400
+
+                conn.execute("""
+                    INSERT INTO attendance
+                    (employee_id, attendance_date, status)
+                    VALUES (?, ?, ?)
+                """, (employee_id, attendance_date, status))
+
+                conn.commit()
+
+                return jsonify({
+                    "message": "Attendance recorded successfully."
+                }), 201
+
+            except sqlite3.IntegrityError:
+                return jsonify({
+                    "error": "Attendance already exists for this employee and date, or employee does not exist."
+                }), 400
+
+            except (KeyError, ValueError, TypeError) as error:
+                return jsonify({"error": str(error)}), 400
+
+        if role == "employee":
+
+            records = conn.execute("""
+                SELECT attendance.*, employees.name
+                FROM attendance
+                JOIN employees
+                ON attendance.employee_id = employees.id
+                WHERE attendance.employee_id = ?
+                ORDER BY attendance.attendance_date DESC
+            """, (session["employee_id"],)).fetchall()
+
+        else:
+
+            records = conn.execute("""
+                SELECT attendance.*, employees.name
+                FROM attendance
+                JOIN employees
+                ON attendance.employee_id = employees.id
+                ORDER BY attendance.attendance_date DESC,
+                         attendance.id DESC
+            """).fetchall()
 
         return jsonify([dict(row) for row in records])
 
@@ -787,76 +1257,92 @@ def attendance():
         conn.close()
 
 
-# ==================================================
-# LEAVE MANAGEMENT
-# ==================================================
 
 @app.route("/api/leaves", methods=["GET", "POST"])
 @any_login_required
 def leaves():
 
+    role = session.get("role")
     conn = get_db()
 
-    if request.method == "POST":
-
-        data = request.get_json() or {}
-
-        try:
-            leave_type = data.get("leave_type", "").strip()
-            from_date = data.get("from_date", "")
-            to_date = data.get("to_date", "")
-            reason = data.get("reason", "")
-
-            if not leave_type or not from_date or not to_date:
-                return jsonify({
-                    "error": "Please provide leave type and dates."
-                }), 400
-
-            datetime.strptime(from_date, "%Y-%m-%d")
-            datetime.strptime(to_date, "%Y-%m-%d")
-
-            if to_date < from_date:
-                return jsonify({
-                    "error": "To date cannot be earlier than from date."
-                }), 400
-
-            if session.get("role") == "employee":
-                employee_id = session["employee_id"]
-            else:
-                employee_id = int(data["employee_id"])
-
-            conn.execute("""
-                INSERT INTO leaves (
-                    employee_id, leave_type,
-                    from_date, to_date, reason, status
-                )
-                VALUES (?, ?, ?, ?, ?, 'Pending')
-            """, (
-                employee_id,
-                leave_type,
-                from_date,
-                to_date,
-                reason
-            ))
-
-            conn.commit()
-
+    try:
+        if role == "payroll_manager":
             return jsonify({
-                "message": "Leave request submitted successfully."
-            }), 201
+                "error": "Payroll Manager does not have leave access."
+            }), 403
 
-        except sqlite3.IntegrityError:
-            return jsonify({"error": "Invalid employee ID."}), 400
+        if request.method == "POST":
 
-        except (KeyError, ValueError, TypeError) as error:
-            return jsonify({"error": str(error)}), 400
+            if role not in ["admin", "hr_manager", "employee"]:
+                return jsonify({
+                    "error": "You do not have permission to apply for leave."
+                }), 403
 
-        finally:
-            conn.close()
+            data = request.get_json(silent=True) or {}
 
-    if session.get("role") == "admin":
+            try:
+                leave_type = data.get("leave_type", "").strip()
+                from_date = data.get("from_date", "")
+                to_date = data.get("to_date", "")
+                reason = data.get("reason", "")
 
-        try:
+                if not leave_type or not from_date or not to_date:
+                    return jsonify({
+                        "error": "Please provide leave type and dates."
+                    }), 400
+
+                datetime.strptime(from_date, "%Y-%m-%d")
+                datetime.strptime(to_date, "%Y-%m-%d")
+
+                if to_date < from_date:
+                    return jsonify({
+                        "error": "To date cannot be earlier than from date."
+                    }), 400
+
+                if role == "employee":
+                    employee_id = session["employee_id"]
+                else:
+                    employee_id = int(data["employee_id"])
+
+                conn.execute("""
+                    INSERT INTO leaves (
+                        employee_id, leave_type,
+                        from_date, to_date, reason, status
+                    )
+                    VALUES (?, ?, ?, ?, ?, 'Pending')
+                """, (
+                    employee_id,
+                    leave_type,
+                    from_date,
+                    to_date,
+                    reason
+                ))
+
+                conn.commit()
+
+                return jsonify({
+                    "message": "Leave request submitted successfully."
+                }), 201
+
+            except sqlite3.IntegrityError:
+                return jsonify({
+                    "error": "Invalid employee ID."
+                }), 400
+
+            except (KeyError, ValueError, TypeError) as error:
+                return jsonify({"error": str(error)}), 400
+
+        if role == "employee":
+
+            records = conn.execute("""
+                SELECT *
+                FROM leaves
+                WHERE employee_id = ?
+                ORDER BY id DESC
+            """, (session["employee_id"],)).fetchall()
+
+        else:
+
             records = conn.execute("""
                 SELECT leaves.*, employees.name
                 FROM leaves
@@ -865,36 +1351,22 @@ def leaves():
                 ORDER BY leaves.id DESC
             """).fetchall()
 
-            return jsonify([dict(row) for row in records])
-
-        finally:
-            conn.close()
-
-    try:
-        records = conn.execute("""
-            SELECT *
-            FROM leaves
-            WHERE employee_id = ?
-            ORDER BY id DESC
-        """, (session["employee_id"],)).fetchall()
-
-        return jsonify({
-            "leaves": [dict(row) for row in records]
-        })
+        return jsonify([dict(row) for row in records])
 
     finally:
         conn.close()
 
 
-# ==================================================
-# ADMIN: APPROVE OR REJECT LEAVE
-# ==================================================
-
 @app.route("/api/leaves/<int:leave_id>", methods=["PUT"])
-@admin_required
+@any_login_required
 def update_leave(leave_id):
 
-    data = request.get_json() or {}
+    if session.get("role") not in ["admin", "hr_manager"]:
+        return jsonify({
+            "error": "Only Admin and HR Manager can approve or reject leave."
+        }), 403
+
+    data = request.get_json(silent=True) or {}
     status = data.get("status")
 
     if status not in ["Approved", "Rejected"]:
@@ -912,7 +1384,9 @@ def update_leave(leave_id):
         """, (status, leave_id))
 
         if cursor.rowcount == 0:
-            return jsonify({"error": "Leave request not found."}), 404
+            return jsonify({
+                "error": "Leave request not found."
+            }), 404
 
         conn.commit()
 
@@ -924,85 +1398,87 @@ def update_leave(leave_id):
         conn.close()
 
 
-# ==================================================
-# PAYROLL MANAGEMENT - ADMIN ONLY
-# ==================================================
-
 @app.route("/api/payroll", methods=["GET", "POST"])
-@admin_required
+@any_login_required
 def payroll():
+
+    role = session.get("role")
+
+    if role not in ["admin", "payroll_manager"]:
+        return jsonify({
+            "error": "You do not have permission to access payroll."
+        }), 403
 
     conn = get_db()
 
-    if request.method == "POST":
-
-        data = request.get_json() or {}
-
-        try:
-            employee_id = int(data["employee_id"])
-            pay_month = data["pay_month"]
-
-            datetime.strptime(pay_month, "%Y-%m")
-
-            employee = conn.execute("""
-                SELECT basic_salary
-                FROM employees
-                WHERE id = ?
-            """, (employee_id,)).fetchone()
-
-            if employee is None:
-                return jsonify({"error": "Employee not found."}), 404
-
-            basic = float(employee["basic_salary"])
-            allowance = float(data.get("allowance", 0))
-            deduction = float(data.get("deduction", 0))
-
-            if allowance < 0 or deduction < 0:
-                return jsonify({
-                    "error": "Allowance and deduction cannot be negative."
-                }), 400
-
-            if deduction > basic + allowance:
-                return jsonify({
-                    "error": "Deduction cannot exceed total salary."
-                }), 400
-
-            net = basic + allowance - deduction
-
-            conn.execute("""
-                INSERT INTO payroll (
-                    employee_id, pay_month, basic_salary,
-                    allowance, deduction, net_salary,
-                    generated_date
-                )
-                VALUES (?, ?, ?, ?, ?, ?, DATE('now'))
-            """, (
-                employee_id,
-                pay_month,
-                basic,
-                allowance,
-                deduction,
-                net
-            ))
-
-            conn.commit()
-
-            return jsonify({
-                "message": "Payroll generated successfully."
-            }), 201
-
-        except sqlite3.IntegrityError:
-            return jsonify({
-                "error": "Payroll already generated for this employee and month."
-            }), 400
-
-        except (KeyError, ValueError, TypeError) as error:
-            return jsonify({"error": str(error)}), 400
-
-        finally:
-            conn.close()
-
     try:
+        if request.method == "POST":
+
+            data = request.get_json(silent=True) or {}
+
+            try:
+                employee_id = int(data["employee_id"])
+                pay_month = data["pay_month"]
+
+                datetime.strptime(pay_month, "%Y-%m")
+
+                employee = conn.execute("""
+                    SELECT basic_salary
+                    FROM employees
+                    WHERE id = ?
+                """, (employee_id,)).fetchone()
+
+                if employee is None:
+                    return jsonify({
+                        "error": "Employee not found."
+                    }), 404
+
+                basic = float(employee["basic_salary"])
+                allowance = float(data.get("allowance", 0))
+                deduction = float(data.get("deduction", 0))
+
+                if allowance < 0 or deduction < 0:
+                    return jsonify({
+                        "error": "Allowance and deduction cannot be negative."
+                    }), 400
+
+                if deduction > basic + allowance:
+                    return jsonify({
+                        "error": "Deduction cannot exceed total salary."
+                    }), 400
+
+                net = basic + allowance - deduction
+
+                conn.execute("""
+                    INSERT INTO payroll (
+                        employee_id, pay_month, basic_salary,
+                        allowance, deduction, net_salary,
+                        generated_date
+                    )
+                    VALUES (?, ?, ?, ?, ?, ?, DATE('now'))
+                """, (
+                    employee_id,
+                    pay_month,
+                    basic,
+                    allowance,
+                    deduction,
+                    net
+                ))
+
+                conn.commit()
+
+                return jsonify({
+                    "message": "Payroll generated successfully."
+                }), 201
+
+            except sqlite3.IntegrityError:
+                return jsonify({
+                    "error": "Payroll already generated for this employee and month."
+                }), 400
+
+            except (KeyError, ValueError, TypeError) as error:
+                return jsonify({"error": str(error)}), 400
+
         records = conn.execute("""
             SELECT payroll.*, employees.name
             FROM payroll
@@ -1017,9 +1493,71 @@ def payroll():
         conn.close()
 
 
-# ==================================================
-# DASHBOARD SUMMARY - ADMIN
-# ==================================================
+@app.route("/api/payroll/<int:payroll_id>", methods=["PUT"])
+@any_login_required
+def update_payroll(payroll_id):
+
+    if session.get("role") not in ["admin", "payroll_manager"]:
+        return jsonify({
+            "error": "Only Admin and Payroll Manager can update payroll."
+        }), 403
+
+    data = request.get_json(silent=True) or {}
+
+    try:
+        allowance = float(data["allowance"])
+        deduction = float(data["deduction"])
+
+        if allowance < 0 or deduction < 0:
+            return jsonify({
+                "error": "Allowance and deduction cannot be negative."
+            }), 400
+
+    except (KeyError, ValueError, TypeError):
+        return jsonify({
+            "error": "Please provide valid allowance and deduction values."
+        }), 400
+
+    conn = get_db()
+
+    try:
+        record = conn.execute("""
+            SELECT basic_salary
+            FROM payroll
+            WHERE id = ?
+        """, (payroll_id,)).fetchone()
+
+        if record is None:
+            return jsonify({
+                "error": "Payroll record not found."
+            }), 404
+
+        basic = float(record["basic_salary"] or 0)
+
+        if deduction > basic + allowance:
+            return jsonify({
+                "error": "Deduction cannot exceed total salary."
+            }), 400
+
+        net = basic + allowance - deduction
+
+        conn.execute("""
+            UPDATE payroll
+            SET allowance = ?,
+                deduction = ?,
+                net_salary = ?
+            WHERE id = ?
+        """, (allowance, deduction, net, payroll_id))
+
+        conn.commit()
+
+        return jsonify({
+            "message": "Payroll updated successfully."
+        })
+
+    finally:
+        conn.close()
+
 
 @app.route("/api/dashboard")
 @admin_required
@@ -1060,10 +1598,6 @@ def dashboard():
         conn.close()
 
 
-# ==================================================
-# EMPLOYEE: PERSONAL PROFILE
-# ==================================================
-
 @app.route("/api/employee/me")
 @employee_required
 def employee_me():
@@ -1098,10 +1632,6 @@ def employee_me():
         conn.close()
 
 
-# ==================================================
-# EMPLOYEE: PERSONAL ATTENDANCE
-# ==================================================
-
 @app.route("/api/employee/attendance")
 @employee_required
 def employee_attendance():
@@ -1123,10 +1653,6 @@ def employee_attendance():
     finally:
         conn.close()
 
-
-# ==================================================
-# EMPLOYEE: PERSONAL PAYROLL
-# ==================================================
 
 @app.route("/api/employee/payroll")
 @employee_required
@@ -1156,10 +1682,6 @@ def employee_payroll():
     finally:
         conn.close()
 
-
-# ==================================================
-# INDIVIDUAL PAYSLIP PDF GENERATOR
-# ==================================================
 
 def generate_payslip_pdf(payroll_id, employee_id=None):
 
@@ -1311,10 +1833,6 @@ def generate_payslip_pdf(payroll_id, employee_id=None):
     )
 
 
-# ==================================================
-# EMPLOYEE: DOWNLOAD OWN PAYSLIP
-# ==================================================
-
 @app.route("/employee/payslip/<int:payroll_id>")
 @employee_required
 def employee_payslip(payroll_id):
@@ -1332,10 +1850,6 @@ def employee_payslip(payroll_id):
     return result
 
 
-# ==================================================
-# ADMIN: DOWNLOAD ANY EMPLOYEE PAYSLIP
-# ==================================================
-
 @app.route("/admin/payslip/<int:payroll_id>")
 @admin_required
 def admin_payslip(payroll_id):
@@ -1350,9 +1864,20 @@ def admin_payslip(payroll_id):
     return result
 
 
-# ==================================================
-# PDF REPORT GENERATION
-# ==================================================
+@app.route("/manager/payslip/<int:payroll_id>")
+@payroll_access_required
+def manager_payslip(payroll_id):
+
+    result = generate_payslip_pdf(payroll_id)
+
+    if result is None:
+        return jsonify({
+            "error": "Payslip not found."
+        }), 404
+
+    return result
+
+
 
 def generate_pdf_report(report_type):
 
@@ -1511,13 +2036,23 @@ def generate_pdf_report(report_type):
     )
 
 
-# ==================================================
-# ADMIN: DOWNLOAD PDF REPORTS
-# ==================================================
 
 @app.route("/reports/<report_type>")
-@admin_required
+@any_login_required
 def download_report(report_type):
+
+    role = session.get("role")
+
+    allowed_reports = {
+        "admin": ["employees", "attendance", "leaves", "payroll"],
+        "hr_manager": ["employees", "attendance", "leaves"],
+        "payroll_manager": ["payroll"]
+    }
+
+    if report_type not in allowed_reports.get(role, []):
+        return jsonify({
+            "error": "You do not have permission to access this report."
+        }), 403
 
     result = generate_pdf_report(report_type)
 
@@ -1527,9 +2062,110 @@ def download_report(report_type):
     return result
 
 
-# ==================================================
-# APPLICATION VERSION / HEALTH CHECK
-# ==================================================
+@app.route("/api/change-password", methods=["POST"])
+@any_login_required
+def change_password():
+
+    data = request.get_json(silent=True) or {}
+
+    current_password = data.get("current_password", "")
+    new_password = data.get("new_password", "")
+    confirm_password = data.get("confirm_password", "")
+
+    if not current_password or not new_password or not confirm_password:
+        return jsonify({
+            "error": "Please fill in all password fields."
+        }), 400
+
+    if len(new_password) < 8:
+        return jsonify({
+            "error": "New password must contain at least 8 characters."
+        }), 400
+
+    if new_password != confirm_password:
+        return jsonify({
+            "error": "New passwords do not match."
+        }), 400
+
+    if current_password == new_password:
+        return jsonify({
+            "error": "New password must be different from current password."
+        }), 400
+
+    role = session.get("role")
+    conn = get_db()
+
+    try:
+        if role == "admin":
+            account = conn.execute("""
+                SELECT id, password
+                FROM admins
+                WHERE id = ?
+            """, (session["admin_id"],)).fetchone()
+
+            table = "admins"
+            account_id = session["admin_id"]
+
+        elif role == "employee":
+            account = conn.execute("""
+                SELECT id, password
+                FROM employee_accounts
+                WHERE id = ?
+            """, (session["employee_account_id"],)).fetchone()
+
+            table = "employee_accounts"
+            account_id = session["employee_account_id"]
+
+        else:
+            account = conn.execute("""
+                SELECT id, password
+                FROM manager_accounts
+                WHERE id = ?
+            """, (session["manager_id"],)).fetchone()
+
+            table = "manager_accounts"
+            account_id = session["manager_id"]
+
+        if account is None or not check_password_hash(
+            account["password"], current_password
+        ):
+            return jsonify({
+                "error": "Current password is incorrect."
+            }), 400
+
+        hashed_password = generate_password_hash(new_password)
+
+        if table == "admins":
+            conn.execute("""
+                UPDATE admins
+                SET password = ?
+                WHERE id = ?
+            """, (hashed_password, account_id))
+
+        elif table == "employee_accounts":
+            conn.execute("""
+                UPDATE employee_accounts
+                SET password = ?
+                WHERE id = ?
+            """, (hashed_password, account_id))
+
+        else:
+            conn.execute("""
+                UPDATE manager_accounts
+                SET password = ?
+                WHERE id = ?
+            """, (hashed_password, account_id))
+
+        conn.commit()
+
+        return jsonify({
+            "message": "Password changed successfully."
+        })
+
+    finally:
+        conn.close()
+
+
 
 @app.route("/health")
 def health():
@@ -1539,11 +2175,6 @@ def health():
         "database": str(DB.resolve()),
         "status": "running"
     })
-
-
-# ==================================================
-# APPLICATION START
-# ==================================================
 
 if __name__ == "__main__":
 

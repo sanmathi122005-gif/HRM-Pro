@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>
+        HRM Pro | {{ 'HR Dashboard' if session.get('role') == 'hr_manager' else 'Payroll Manager Dashboard' }}
+    </title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='style.css') }}?v=20261217">
+</head>
+
+<body>
+
+<div class="app-layout">
+
+    <aside class="sidebar">
+
+        <div class="brand">
+            <div class="brand-icon">H</div>
+            <div>
+                <h2>HRM Pro</h2>
+                <p>Human Resource System</p>
+            </div>
+        </div>
+
+        <div class="menu-title">MAIN MENU</div>
+
+        <nav>
+            <a href="#dashboard" class="nav-link active" data-section="dashboard">
+                <span>▦</span> Dashboard
+            </a>
+
+            {% if session.get('role') == 'hr_manager' %}
+
+                <a href="#employees" class="nav-link" data-section="employees">
+                    <span>♙</span> Employees
+                </a>
+
+                <a href="#attendance" class="nav-link" data-section="attendance">
+                    <span>◷</span> Attendance
+                </a>
+
+                <a href="#leaves" class="nav-link" data-section="leaves">
+                    <span>▤</span> Leave Management
+                </a>
+
+            {% elif session.get('role') == 'payroll_manager' %}
+
+                <a href="#payroll" class="nav-link" data-section="payroll">
+                    <span>₹</span> Payroll
+                </a>
+
+            {% endif %}
+
+            <a href="#reports" class="nav-link" data-section="reports">
+                <span>▧</span> Reports
+            </a>
+
+            <a href="#changePassword" class="nav-link" data-section="changePassword">
+                <span>⚙</span> Change Password
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <div class="admin-avatar">
+                {{ session.get('manager_name', 'M')[0]|upper }}
+            </div>
+
+            <div>
+                <strong>{{ session.get('manager_name', 'User') }}</strong>
+                <small>
+                    {{ 'HR Manager' if session.get('role') == 'hr_manager' else 'Payroll Manager' }}
+                </small>
+            </div>
+        </div>
+
+    </aside>
+
+    <main class="main-content">
+
+        <header class="topbar">
+            <div>
+                <h1 id="managerPageTitle">
+                    {{ 'HR Dashboard' if session.get('role') == 'hr_manager' else 'Payroll Manager Dashboard' }}
+                </h1>
+                <p>Manage your assigned operations efficiently</p>
+            </div>
+
+            <div class="topbar-right">
+                <span class="online-status">● System Online</span>
+
+                <div class="profile-circle">
+                    {{ session.get('manager_name', 'M')[0]|upper }}
+                </div>
+
+                <form action="{{ url_for('logout') }}"
+                      method="POST"
+                      class="admin-logout-form">
+                    <button type="submit" class="admin-logout-btn">
+                        Logout
+                    </button>
+                </form>
+            </div>
+        </header>
+
+        <div id="managerMessage" class="toast"></div>
+
+        <!-- DASHBOARD -->
+        <section id="dashboard" class="page-section active-section">
+
+            <div class="welcome-banner">
+                <div>
+                    <h2>Welcome, {{ session.get('manager_name', 'User') }}!</h2>
+
+                    {% if session.get('role') == 'hr_manager' %}
+                        <p>Manage employee information, attendance and leave operations.</p>
+                    {% else %}
+                        <p>Manage salary processing and payroll operations.</p>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- CLICKABLE DASHBOARD MODULES -->
+
+            {% if session.get('role') == 'hr_manager' %}
+
+            <div class="stats-grid">
+
+                <div class="stat-card"
+                     onclick="openManagerSection('employees')"
+                     style="cursor:pointer;">
+                    <div class="stat-icon purple">♙</div>
+                    <div>
+                        <p>Module</p>
+                        <h2>Employees</h2>
+                        <small>Employee Management</small>
+                    </div>
+                </div>
+
+                <div class="stat-card"
+                     onclick="openManagerSection('attendance')"
+                     style="cursor:pointer;">
+                    <div class="stat-icon green">◷</div>
+                    <div>
+                        <p>Module</p>
+                        <h2>Attendance</h2>
+                        <small>Attendance Management</small>
+                    </div>
+                </div>
+
+                <div class="stat-card"
+                     onclick="openManagerSection('leaves')"
+                     style="cursor:pointer;">
+                    <div class="stat-icon orange">▤</div>
+                    <div>
+                        <p>Module</p>
+                        <h2>Leaves</h2>
+                        <small>Leave Management</small>
+                    </div>
+                </div>
+
+            </div>
+
+            {% else %}
+
+            <div class="stats-grid">
+
+                <div class="stat-card"
+                     onclick="openManagerSection('payroll')"
+                     style="cursor:pointer;">
+                    <div class="stat-icon purple">₹</div>
+                    <div>
+                        <p>Module</p>
+                        <h2>Payroll</h2>
+                        <small>Payroll Management</small>
+                    </div>
+                </div>
+
+                <div class="stat-card"
+                     onclick="openManagerSection('reports')"
+                     style="cursor:pointer;">
+                    <div class="stat-icon green">▧</div>
+                    <div>
+                        <p>Module</p>
+                        <h2>Reports</h2>
+                        <small>Payroll Reports</small>
+                    </div>
+                </div>
+
+            </div>
+
+            {% endif %}
+
+        
+
+        </section>
+
+        <!-- EMPLOYEES - HR MANAGER ONLY -->
+        {% if session.get('role') == 'hr_manager' %}
+        <section id="employees" class="page-section">
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Employee Management</h3>
+                        <p>Add, view and update employee information.</p>
+                    </div>
+                </div>
+
+                <form id="managerEmployeeForm">
+                    <input type="hidden" id="managerEmployeeId">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Employee Name *</label>
+                            <input type="text" id="mEmpName" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Email *</label>
+                            <input type="email" id="mEmpEmail" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Phone</label>
+                            <input type="text" id="mEmpPhone">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Department *</label>
+                            <input type="text" id="mEmpDepartment" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Designation *</label>
+                            <input type="text" id="mEmpDesignation" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Salary *</label>
+                            <input type="number" id="mEmpSalary" min="0" step="0.01" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Joining Date</label>
+                            <input type="date" id="mEmpJoining">
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="primary-btn">Save Employee</button>
+                            <button type="button" id="managerEmployeeClear" class="secondary-btn">Clear</button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Employee Records</h3>
+                        <p>View and update employee details.</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="managerEmployeeTable">
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Name</th>
+                                <th>Email</th>
+                                <th>Department</th>
+                                <th>Designation</th>
+                                <th>Salary</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="7">Loading employees...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- ATTENDANCE - HR MANAGER ONLY -->
+        <section id="attendance" class="page-section">
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Attendance Management</h3>
+                        <p>Record employee attendance.</p>
+                    </div>
+                </div>
+
+                <form id="managerAttendanceForm">
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Employee *</label>
+                            <select id="mAttendanceEmployee" required>
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Date *</label>
+                            <input type="date" id="mAttendanceDate" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Status *</label>
+                            <select id="mAttendanceStatus" required>
+                                <option value="">Select Status</option>
+                                <option value="Present">Present</option>
+                                <option value="Absent">Absent</option>
+                                <option value="Late">Late</option>
+                                <option value="Half Day">Half Day</option>
+                            </select>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="primary-btn">Save Attendance</button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Attendance Records</h3>
+                        <p>Employee attendance history.</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="managerAttendanceTable">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="3">Loading attendance...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+
+        <!-- LEAVES - HR MANAGER ONLY -->
+        <section id="leaves" class="page-section">
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Leave Management</h3>
+                        <p>Review and manage employee leave requests.</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="managerLeaveTable">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Leave Type</th>
+                                <th>From</th>
+                                <th>To</th>
+                                <th>Reason</th>
+                                <th>Status</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="7">Loading leave requests...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+        {% endif %}
+
+        <!-- PAYROLL - PAYROLL MANAGER ONLY -->
+        {% if session.get('role') == 'payroll_manager' %}
+        <section id="payroll" class="page-section">
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Payroll Management</h3>
+                        <p>Generate and update employee payroll records.</p>
+                    </div>
+                </div>
+
+                <form id="managerPayrollForm">
+                    <input type="hidden" id="managerPayrollId">
+
+                    <div class="form-grid">
+
+                        <div class="form-group">
+                            <label>Employee *</label>
+                            <select id="mPayrollEmployee" required>
+                                <option value="">Select Employee</option>
+                            </select>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Salary Month *</label>
+                            <input type="month" id="mPayMonth" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Allowance</label>
+                            <input type="number" id="mAllowance" min="0" step="0.01" value="0">
+                        </div>
+
+                        <div class="form-group">
+                            <label>Deduction</label>
+                            <input type="number" id="mDeduction" min="0" step="0.01" value="0">
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="primary-btn">Save Payroll</button>
+                            <button type="button" id="managerPayrollClear" class="secondary-btn">Clear</button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Payroll Records</h3>
+                        <p>View salary records and download payslips.</p>
+                    </div>
+                </div>
+
+                <div class="table-container">
+                    <table id="managerPayrollTable">
+                        <thead>
+                            <tr>
+                                <th>Employee</th>
+                                <th>Month</th>
+                                <th>Basic Salary</th>
+                                <th>Allowance</th>
+                                <th>Deduction</th>
+                                <th>Net Salary</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="7">Loading payroll...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+        </section>
+        {% endif %}
+
+        <!-- REPORTS -->
+        <section id="reports" class="page-section">
+
+            <div class="manager-report-welcome">
+                <h2>
+                    {{ 'HR Reports' if session.get('role') == 'hr_manager' else 'Payroll Reports' }}
+                </h2>
+                <p>Download individual HR and payroll reports in PDF format.</p>
+            </div>
+
+            <div class="manager-report-container">
+
+                <div class="manager-report-heading">
+                    <h3>Available Reports</h3>
+                    <p>Select the report you want to download.</p>
+                </div>
+
+                <div class="manager-report-grid">
+
+                    {% if session.get('role') == 'hr_manager' %}
+
+                    <div class="manager-report-item">
+                        <div class="manager-report-icon">EMP</div>
+                        <div class="manager-report-info">
+                            <h4>Employee Information Report</h4>
+                            <p>View employee details and department information.</p>
+                        </div>
+                        <a href="/reports/employees" class="manager-download-btn">
+                            Download PDF
+                        </a>
+                    </div>
+
+                    <div class="manager-report-item">
+                        <div class="manager-report-icon">ATT</div>
+                        <div class="manager-report-info">
+                            <h4>Attendance Records Report</h4>
+                            <p>View employee attendance records.</p>
+                        </div>
+                        <a href="/reports/attendance" class="manager-download-btn">
+                            Download PDF
+                        </a>
+                    </div>
+
+                    <div class="manager-report-item">
+                        <div class="manager-report-icon">LEV</div>
+                        <div class="manager-report-info">
+                            <h4>Leave Management Report</h4>
+                            <p>View employee leave requests and their status.</p>
+                        </div>
+                        <a href="/reports/leaves" class="manager-download-btn">
+                            Download PDF
+                        </a>
+                    </div>
+
+                    {% elif session.get('role') == 'payroll_manager' %}
+
+                    <div class="manager-report-item">
+                        <div class="manager-report-icon">PAY</div>
+                        <div class="manager-report-info">
+                            <h4>Payroll Records Report</h4>
+                            <p>View salary details and payroll records.</p>
+                        </div>
+                        <a href="/reports/payroll" class="manager-download-btn">
+                            Download PDF
+                        </a>
+                    </div>
+
+                    {% endif %}
+
+                </div>
+            </div>
+
+        </section>
+
+        <!-- CHANGE PASSWORD -->
+        <section id="changePassword" class="page-section">
+
+            <div class="content-card">
+                <div class="card-heading">
+                    <div>
+                        <h3>Change Password</h3>
+                        <p>Update your account password securely.</p>
+                    </div>
+                </div>
+
+                <div id="passwordMessage" class="toast hidden"></div>
+
+                <form id="changePasswordForm">
+                    <div class="form-grid">
+
+                        <div class="form-group full-width">
+                            <label for="current_password">Current Password *</label>
+                            <input type="password" id="current_password" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="new_password">New Password *</label>
+                            <input type="password" id="new_password" minlength="8" required>
+                        </div>
+
+                        <div class="form-group">
+                            <label for="confirm_password">Confirm New Password *</label>
+                            <input type="password" id="confirm_password" minlength="8" required>
+                        </div>
+
+                        <div class="form-actions">
+                            <button type="submit" class="primary-btn">Update Password</button>
+                        </div>
+
+                    </div>
+                </form>
+            </div>
+
+        </section>
+
+        <div class="footer">
+            HRM Pro | Human Resource and Payroll Management System
+        </div>
+
+    </main>
+
+</div>
+
+<script src="{{ url_for('static', filename='manager.js') }}?v=20261217"></script>
+
+</body>
+</html>

@@ -45,10 +45,16 @@
             font-size: 14px;
         }
 
+        .subtitle {
+            color: #64748b;
+            font-size: 13px;
+            text-align: center;
+        }
+
         h2 {
             text-align: center;
             color: #1e293b;
-            margin-bottom: 25px;
+            margin-bottom: 10px;
         }
 
         .form-group {
@@ -145,19 +151,32 @@
             background: #fee2e2;
             color: #991b1b;
         }
+
+        .icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            border-radius: 10px;
+            background: #dbeafe;
+            color: #0f766e;
+            font-size: 23px;
+            font-weight: bold;
+        }
+
     </style>
 </head>
 
 <body>
 
 <div class="container">
-
-    <div class="logo">
-        <h1>HRM Pro</h1>
-        <p>Human Resource Management System</p>
+    <div class="heading">
+        <div class="icon">E</div>
+        <h2>Employee Login</h2>
+        <p class="subtitle">Sign in to your employee account</p>
     </div>
-
-    <h2>Employee Login</h2>
 
     {% if success %}
         <div class="message success">{{ success }}</div>

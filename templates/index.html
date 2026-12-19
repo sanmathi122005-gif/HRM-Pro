@@ -65,7 +65,7 @@
                     <h2>Welcome to HRM Pro!</h2>
                     <p>Your complete employee and payroll management workspace.</p>
                 </div>
-                <div class="welcome-icon">HR</div>
+                
             </div>
 
             <div class="stats-grid">
@@ -109,7 +109,7 @@
             <div class="content-card">
                 <div class="card-heading">
                     <div>
-                        <h3>HR Management Overview</h3>
+                        <h3>Admin Overview</h3>
                         <p>Manage the essential activities of your organization.</p>
                     </div>
                 </div>
@@ -440,46 +440,81 @@
             </div>
         </section>
 
+                 
         <!-- REPORTS -->
         <section id="reports" class="page-section">
 
-            <div class="content-card report-card">
-                <div class="report-icon">▧</div>
-                <h2>HR Reports</h2>
-                <p>Download individual HR and payroll reports in PDF format.</p>
+            <div class="manager-report-welcome">
+            <h2>
+             {{ 'HR Reports' if session.get('role') == 'hr_manager' else 'Payroll Reports' }}
+            </h2>
+            <p>Download individual HR and payroll reports in PDF format.</p>
             </div>
 
-            <div class="content-card">
+            <div class="manager-report-container">
+
+            <div class="manager-report-heading">
                 <h3>Available Reports</h3>
                 <p>Select the report you want to download.</p>
+            </div>
 
-                <div class="report-list">
-                    <div>
-                        <span>♙</span>
-                        Employee Information Report
-                        <button type="button" class="primary-btn" onclick="downloadPDFReport('employees')">Download PDF</button>
-                    </div>
+            <div class="manager-report-grid">
 
-                    <div>
-                        <span>◷</span>
-                        Attendance Records Report
-                        <button type="button" class="primary-btn" onclick="downloadPDFReport('attendance')">Download PDF</button>
-                    </div>
+            {% if session.get('role') == 'hr_manager' %}
 
-                    <div>
-                        <span>▤</span>
-                        Leave Management Report
-                        <button type="button" class="primary-btn" onclick="downloadPDFReport('leaves')">Download PDF</button>
-                    </div>
+            <div class="manager-report-item">
+                <div class="manager-report-icon">EMP</div>
+                <div class="manager-report-info">
+                    <h4>Employee Information Report</h4>
+                    <p>View employee details and department information.</p>
+                </div>
+                <a href="/reports/employees" class="manager-download-btn">
+                    Download PDF
+                </a>
+            </div>
 
-                    <div>
-                        <span>₹</span>
-                        Payroll Records Report
-                        <button type="button" class="primary-btn" onclick="downloadPDFReport('payroll')">Download PDF</button>
-                    </div>
+            <div class="manager-report-item">
+                <div class="manager-report-icon">ATT</div>
+                <div class="manager-report-info">
+                    <h4>Attendance Records Report</h4>
+                    <p>View employee attendance records.</p>
+                </div>
+                <a href="/reports/attendance" class="manager-download-btn">
+                    Download PDF
+                </a>
+            </div>
+
+            <div class="manager-report-item">
+                <div class="manager-report-icon">LEV</div>
+                <div class="manager-report-info">
+                    <h4>Leave Management Report</h4>
+                    <p>View employee leave requests and their status.</p>
+                </div>
+                <a href="/reports/leaves" class="manager-download-btn">
+                    Download PDF
+                </a>
+            </div>
+
+            {% elif session.get('role') == 'payroll_manager' %}
+
+            <div class="manager-report-item">
+                <div class="manager-report-icon">PAY</div>
+                <div class="manager-report-info">
+                    <h4>Payroll Records Report</h4>
+                    <p>View salary details and payroll records.</p>
+                </div>
+                <a href="/reports/payroll" class="manager-download-btn">
+                    Download PDF
+                </a>
+                </div>
+
+                  {% endif %}
+
                 </div>
             </div>
+
         </section>
+
 
         <footer class="footer">
             HRM Pro | Human Resource and Payroll Management System | Updated Build 16-12-2026
