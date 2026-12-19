@@ -2,6 +2,8 @@ const API = "/api";
 const $ = id => document.getElementById(id);
 
 let employeesData = [];
+let currentEmployeePage = 1;
+const EMPLOYEES_PER_PAGE = 5;
 
 // -----------------------------------------------------
 // COMMON FUNCTIONS
@@ -194,12 +196,27 @@ function displayEmployees(records) {
     const table = $("employeeTable");
     if (!table) return;
 
-    if (!records.length) {
+    const totalRecords = records.length;
+    const totalPages = Math.ceil(totalRecords / EMPLOYEES_PER_PAGE);
+
+    if (currentEmployeePage > totalPages) {
+        currentEmployeePage = Math.max(1, totalPages);
+    }
+
+    if (!totalRecords) {
         table.innerHTML = emptyRow(6, "No employees found.");
+        const pagination = $("employeePagination");
+        if (pagination) pagination.innerHTML = "";
         return;
     }
 
-    table.innerHTML = records.map(employee => `
+    const startIndex = (currentEmployeePage - 1) * EMPLOYEES_PER_PAGE;
+    const pageRecords = records.slice(
+        startIndex,
+        startIndex + EMPLOYEES_PER_PAGE
+    );
+
+    table.innerHTML = pageRecords.map(employee => `
         <tr>
             <td>EMP-${escapeHTML(employee.id)}</td>
             <td>${escapeHTML(employee.name)}</td>
@@ -214,13 +231,32 @@ function displayEmployees(records) {
                 </button>
 
                 <button type="button"
-                    class="action-btn delete-btn"
-                    data-delete-employee="${employee.id}">
-                    Delete
+                   class="action-btn delete-btn"
+                   data-delete-employee="${employee.id}">
+                   Deactivate
                 </button>
             </td>
         </tr>
     `).join("");
+
+    const pagination = $("employeePagination");
+
+    if (pagination) {
+        pagination.innerHTML = `
+            <button type="button" id="employeePrevPage"
+                ${currentEmployeePage === 1 ? "disabled" : ""}>
+                Previous
+            </button>
+
+            <span>Page ${currentEmployeePage} of ${totalPages}
+                (${totalRecords} employees)</span>
+
+            <button type="button" id="employeeNextPage"
+                ${currentEmployeePage === totalPages ? "disabled" : ""}>
+                Next
+            </button>
+        `;
+    }
 }
 
 async function saveEmployee(event) {
@@ -299,7 +335,7 @@ function editEmployee(id) {
 }
 
 async function deleteEmployee(id) {
-    if (!confirm("Are you sure you want to delete this employee?")) {
+    if (!confirm("Are you sure you want to deactivate this employee?")) {
         return;
     }
 
@@ -308,7 +344,7 @@ async function deleteEmployee(id) {
             method: "DELETE"
         });
 
-        showMessage("Employee deleted successfully.");
+        showMessage("Employee deactivated successfully.");
 
         await loadEmployees();
         await loadDashboard();
@@ -334,7 +370,31 @@ function resetEmployeeForm() {
 
 function setupEmployeeSearch() {
     $("employeeSearch")?.addEventListener("input", event => {
+        currentEmployeePage = 1;
+
         const search = event.target.value.toLowerCase();
+
+        const filtered = employeesData.filter(employee =>
+            String(employee.id).includes(search) ||
+            (employee.name || "").toLowerCase().includes(search) ||
+            (employee.department || "").toLowerCase().includes(search) ||
+            (employee.designation || "").toLowerCase().includes(search)
+        );
+
+        displayEmployees(filtered);
+    });
+
+    $("employeePagination")?.addEventListener("click", event => {
+        if (event.target.id === "employeePrevPage" &&
+            currentEmployeePage > 1) {
+            currentEmployeePage--;
+        }
+
+        if (event.target.id === "employeeNextPage") {
+            currentEmployeePage++;
+        }
+
+        const search = $("employeeSearch")?.value.toLowerCase() || "";
 
         const filtered = employeesData.filter(employee =>
             String(employee.id).includes(search) ||

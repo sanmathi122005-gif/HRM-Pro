@@ -96,6 +96,20 @@ def init_db():
             )
         """)
 
+        # Add employee active status if it does not exist
+        employee_columns = [
+            column["name"]
+            for column in conn.execute(
+                "PRAGMA table_info(employees)"
+            ).fetchall()
+        ]
+
+        if "is_active" not in employee_columns:
+            conn.execute("""
+                ALTER TABLE employees
+                ADD COLUMN is_active INTEGER NOT NULL DEFAULT 1
+            """)
+
         conn.execute("""
             CREATE TABLE IF NOT EXISTS attendance (
                 id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -170,7 +184,22 @@ def init_db():
             )
         """)
 
+        
+        conn.execute("""
+            CREATE TABLE IF NOT EXISTS audit_logs (
+                id INTEGER PRIMARY KEY AUTOINCREMENT,
+                employee_id INTEGER NOT NULL,
+                employee_name TEXT NOT NULL,
+                changed_by TEXT NOT NULL,
+                changed_by_role TEXT NOT NULL,
+                old_salary REAL NOT NULL,
+                new_salary REAL NOT NULL,
+                changed_at TEXT DEFAULT CURRENT_TIMESTAMP,
+                FOREIGN KEY(employee_id) REFERENCES employees(id)
+            )
+        """)
 
+        
         conn.commit()
 
     finally:
@@ -1042,8 +1071,8 @@ def employees():
                     "message": "Employee added successfully."
                 }), 201
 
-            except (KeyError, ValueError, TypeError) as error:
-                return jsonify({"error": str(error)}), 400
+            except (KeyError, ValueError, TypeError):
+                return jsonify({"error": "Invalid employee input. Please check the submitted details."}), 400
 
         if role == "employee":
 
@@ -1073,6 +1102,7 @@ def employees():
         records = conn.execute("""
             SELECT *
             FROM employees
+            WHERE is_active = 1
             ORDER BY id DESC
         """).fetchall()
 
@@ -1080,6 +1110,7 @@ def employees():
 
     finally:
         conn.close()
+
 
 
 @app.route(
@@ -1111,7 +1142,20 @@ def employee_detail(employee_id):
                         "error": "Enter a valid name and salary."
                     }), 400
 
-                cursor = conn.execute("""
+                existing_employee = conn.execute("""
+                    SELECT id, name, basic_salary
+                    FROM employees
+                    WHERE id = ?
+                """, (employee_id,)).fetchone()
+
+                if existing_employee is None:
+                    return jsonify({
+                        "error": "Employee not found."
+                    }), 404
+
+                old_salary = float(existing_employee["basic_salary"])
+
+                conn.execute("""
                     UPDATE employees
                     SET
                         name = ?,
@@ -1133,10 +1177,32 @@ def employee_detail(employee_id):
                     employee_id
                 ))
 
-                if cursor.rowcount == 0:
-                    return jsonify({
-                        "error": "Employee not found."
-                    }), 404
+                # Save salary changes in the audit log
+                if old_salary != salary:
+
+                    if role == "admin":
+                        changed_by = session.get("admin_username", "Admin")
+                    else:
+                        changed_by = session.get("manager_name", "HR Manager")
+
+                    conn.execute("""
+                        INSERT INTO audit_logs (
+                            employee_id,
+                            employee_name,
+                            changed_by,
+                            changed_by_role,
+                            old_salary,
+                            new_salary
+                        )
+                        VALUES (?, ?, ?, ?, ?, ?)
+                    """, (
+                        employee_id,
+                        name,
+                        changed_by,
+                        role,
+                        old_salary,
+                        salary
+                    ))
 
                 conn.commit()
 
@@ -1144,28 +1210,32 @@ def employee_detail(employee_id):
                     "message": "Employee updated successfully."
                 })
 
-            except (KeyError, ValueError, TypeError) as error:
-                return jsonify({"error": str(error)}), 400
+            except (KeyError, ValueError, TypeError):
+                return jsonify({
+                    "error": "Invalid employee details. Please check the submitted information."
+                }), 400
 
+        # DEACTIVATE employee section
         if role != "admin":
             return jsonify({
-                "error": "Only Admin can delete employees."
+                "error": "Only Admin can deactivate employees."
             }), 403
 
-        cursor = conn.execute(
-            "DELETE FROM employees WHERE id = ?",
-            (employee_id,)
-        )
+        cursor = conn.execute("""
+            UPDATE employees
+            SET is_active = 0
+            WHERE id = ? AND is_active = 1
+        """, (employee_id,))
 
         if cursor.rowcount == 0:
             return jsonify({
-                "error": "Employee not found."
+                "error": "Employee not found or already deactivated."
             }), 404
 
         conn.commit()
 
         return jsonify({
-            "message": "Employee deleted successfully."
+            "message": "Employee deactivated successfully."
         })
 
     except sqlite3.IntegrityError:
@@ -1226,9 +1296,8 @@ def attendance():
                     "error": "Attendance already exists for this employee and date, or employee does not exist."
                 }), 400
 
-            except (KeyError, ValueError, TypeError) as error:
-                return jsonify({"error": str(error)}), 400
-
+            except (KeyError, ValueError, TypeError):
+                return jsonify({"error": "Invalid attendance details. Please check the submitted information."}), 400
         if role == "employee":
 
             records = conn.execute("""
@@ -1329,9 +1398,9 @@ def leaves():
                     "error": "Invalid employee ID."
                 }), 400
 
-            except (KeyError, ValueError, TypeError) as error:
-                return jsonify({"error": str(error)}), 400
-
+            except (KeyError, ValueError, TypeError):
+                return jsonify({"error": "Invalid leave details. Please check the submitted information."}), 400
+            
         if role == "employee":
 
             records = conn.execute("""
@@ -1392,6 +1461,42 @@ def update_leave(leave_id):
 
         return jsonify({
             "message": "Leave status updated successfully."
+        })
+
+    finally:
+        conn.close()
+
+
+
+@app.route("/api/leaves/<int:leave_id>", methods=["DELETE"])
+@any_login_required
+def cancel_employee_leave(leave_id):
+
+    if session.get("role") != "employee":
+        return jsonify({
+            "error": "Only employees can cancel their own leave requests."
+        }), 403
+
+    conn = get_db()
+
+    try:
+        cursor = conn.execute("""
+            UPDATE leaves
+            SET status = 'Cancelled'
+            WHERE id = ?
+            AND employee_id = ?
+            AND status = 'Pending'
+        """, (leave_id, session["employee_id"]))
+
+        if cursor.rowcount == 0:
+            return jsonify({
+                "error": "Leave request cannot be cancelled. It may already be approved, rejected, cancelled, or not belong to you."
+            }), 400
+
+        conn.commit()
+
+        return jsonify({
+            "message": "Leave request cancelled successfully."
         })
 
     finally:
@@ -1476,8 +1581,8 @@ def payroll():
                     "error": "Payroll already generated for this employee and month."
                 }), 400
 
-            except (KeyError, ValueError, TypeError) as error:
-                return jsonify({"error": str(error)}), 400
+            except (KeyError, ValueError, TypeError):
+                return jsonify({"error": "Invalid payroll details. Please check the submitted information."}), 400
 
         records = conn.execute("""
             SELECT payroll.*, employees.name
@@ -2166,15 +2271,14 @@ def change_password():
         conn.close()
 
 
-
 @app.route("/health")
 def health():
     return jsonify({
         "application": "HRM Pro",
         "version": "2026.12.16",
-        "database": str(DB.resolve()),
         "status": "running"
     })
+
 
 if __name__ == "__main__":
 
@@ -2186,6 +2290,6 @@ if __name__ == "__main__":
     app.run(
         host="127.0.0.1",
         port=5001,
-        debug=True,
+        debug=False,
         use_reloader=False
     )

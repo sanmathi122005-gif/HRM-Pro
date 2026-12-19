@@ -978,3 +978,35 @@ td button {
         margin-left: 57px;
     }
 }
+
+/* EMPLOYEE DIRECTORY PAGINATION */
+
+.employee-pagination {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 15px;
+    padding: 18px 10px;
+    flex-wrap: wrap;
+}
+
+.employee-pagination button {
+    padding: 8px 16px;
+    border: none;
+    border-radius: 6px;
+    background: #2563eb;
+    color: white;
+    cursor: pointer;
+    font-size: 13px;
+}
+
+.employee-pagination button:disabled {
+    background: #cbd5e1;
+    color: #64748b;
+    cursor: not-allowed;
+}
+
+.employee-pagination span {
+    font-size: 13px;
+    color: #64748b;
+}

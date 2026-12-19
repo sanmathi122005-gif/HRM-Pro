@@ -162,7 +162,7 @@ async function loadEmployeeLeaves() {
     try {
         // The existing Flask app uses /api/leaves for employees too.
         const response = await employeeRequest("/leaves");
-        const records = response.leaves || [];
+        const records = Array.isArray(response) ? response : (response.leaves || []);
         const table = emp$("employeeLeaveTable");
 
         if (!table) return;
@@ -173,7 +173,7 @@ async function loadEmployeeLeaves() {
 
         if (!records.length) {
             table.innerHTML = employeeEmptyRow(
-                5,
+                6,
                 "No leave requests found."
             );
             return;
@@ -189,10 +189,21 @@ async function loadEmployeeLeaves() {
                     <td>${employeeEscape(leave.from_date)}</td>
                     <td>${employeeEscape(leave.to_date)}</td>
                     <td>${employeeEscape(leave.reason || "-")}</td>
-                    <td>
+                                        <td>
                         <span class="status status-${statusClass}">
                             ${employeeEscape(leave.status)}
                         </span>
+                    </td>
+                    <td>
+                        ${
+                            leave.status === "Pending"
+                            ? `<button type="button"
+                                  class="btn btn-danger"
+                                  onclick="cancelEmployeeLeave(${Number(leave.id)})">
+                                  Cancel
+                               </button>`
+                            : "-"
+                        }
                     </td>
                 </tr>
             `;
@@ -239,6 +250,38 @@ async function submitEmployeeLeave(event) {
         employeeMessage("Leave request submitted successfully.");
 
         emp$("employeeLeaveForm").reset();
+
+        await loadEmployeeLeaves();
+
+    } catch (error) {
+        employeeMessage(error.message, "error");
+    }
+}
+
+
+// -----------------------------------------------------
+// CANCEL EMPLOYEE LEAVE
+// -----------------------------------------------------
+
+async function cancelEmployeeLeave(leaveId) {
+
+    const confirmed = confirm(
+        "Are you sure you want to cancel this leave request?"
+    );
+
+    if (!confirmed) return;
+
+    try {
+        const response = await employeeRequest(
+            `/leaves/${leaveId}`,
+            {
+                method: "DELETE"
+            }
+        );
+
+        employeeMessage(
+            response.message || "Leave request cancelled successfully."
+        );
 
         await loadEmployeeLeaves();
 
