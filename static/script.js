@@ -5,10 +5,6 @@ let employeesData = [];
 let currentEmployeePage = 1;
 const EMPLOYEES_PER_PAGE = 5;
 
-// -----------------------------------------------------
-// COMMON FUNCTIONS
-// -----------------------------------------------------
-
 async function apiRequest(url, options = {}) {
     const response = await fetch(API + url, {
         credentials: "same-origin",
@@ -71,10 +67,6 @@ function emptyRow(columns, message) {
     `;
 }
 
-// -----------------------------------------------------
-// NAVIGATION
-// -----------------------------------------------------
-
 function showSection(sectionId) {
     const selectedSection = $(sectionId);
     if (!selectedSection) return;
@@ -115,10 +107,6 @@ function showSection(sectionId) {
 
 window.showSection = showSection;
 
-// -----------------------------------------------------
-// DASHBOARD SUMMARY
-// -----------------------------------------------------
-
 async function loadDashboard() {
     try {
         const data = await apiRequest("/dashboard");
@@ -143,10 +131,6 @@ async function loadDashboard() {
         showMessage(error.message, "error");
     }
 }
-
-// -----------------------------------------------------
-// EMPLOYEE MANAGEMENT
-// -----------------------------------------------------
 
 function updateEmployeeSelects() {
     const selectIds = [
@@ -364,10 +348,6 @@ function resetEmployeeForm() {
     }
 }
 
-// -----------------------------------------------------
-// EMPLOYEE SEARCH
-// -----------------------------------------------------
-
 function setupEmployeeSearch() {
     $("employeeSearch")?.addEventListener("input", event => {
         currentEmployeePage = 1;
@@ -406,10 +386,6 @@ function setupEmployeeSearch() {
         displayEmployees(filtered);
     });
 }
-
-// -----------------------------------------------------
-// ATTENDANCE MANAGEMENT
-// -----------------------------------------------------
 
 async function loadAttendance() {
     try {
@@ -480,10 +456,6 @@ async function saveAttendance(event) {
         showMessage(error.message, "error");
     }
 }
-
-// -----------------------------------------------------
-// LEAVE MANAGEMENT
-// -----------------------------------------------------
 
 async function loadLeaves() {
     try {
@@ -599,10 +571,6 @@ async function updateLeave(id, status) {
     }
 }
 
-// -----------------------------------------------------
-// PAYROLL MANAGEMENT
-// -----------------------------------------------------
-
 async function loadPayroll() {
     try {
         const records = await apiRequest("/payroll");
@@ -701,10 +669,6 @@ async function savePayroll(event) {
     }
 }
 
-// -----------------------------------------------------
-// PDF REPORT DOWNLOADS
-// -----------------------------------------------------
-
 function downloadPDFReport(reportType) {
     const allowedReports = [
         "employees",
@@ -723,10 +687,6 @@ function downloadPDFReport(reportType) {
 
 window.downloadPDFReport = downloadPDFReport;
 
-// -----------------------------------------------------
-// DATE HELPERS
-// -----------------------------------------------------
-
 function getLocalDate() {
     const date = new Date();
     const year = date.getFullYear();
@@ -739,10 +699,6 @@ function getLocalDate() {
 function getLocalMonth() {
     return getLocalDate().slice(0, 7);
 }
-
-// -----------------------------------------------------
-// EVENT LISTENERS
-// -----------------------------------------------------
 
 function setupEvents() {
     document.querySelectorAll(".nav-link[data-section]")
@@ -785,10 +741,6 @@ function setupEvents() {
 
     setupEmployeeSearch();
 }
-
-// -----------------------------------------------------
-// INITIALIZATION
-// -----------------------------------------------------
 
 async function loadAll() {
     await loadEmployees();
