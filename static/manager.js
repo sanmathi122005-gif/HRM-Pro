@@ -1,8 +1,3 @@
-// =====================================================
-// HRM PRO - MANAGER DASHBOARD
-// HR Manager and Payroll Manager
-// =====================================================
-
 const API = "/api";
 const $ = id => document.getElementById(id);
 
@@ -10,11 +5,6 @@ let employees = [];
 let attendanceRecords = [];
 let leaveRecords = [];
 let payrollRecords = [];
-
-
-// =====================================================
-// COMMON FUNCTIONS
-// =====================================================
 
 async function managerRequest(url, options = {}) {
     const response = await fetch(url, {
@@ -77,11 +67,6 @@ function getRows(data) {
 
     return [];
 }
-
-
-// =====================================================
-// PAGE NAVIGATION
-// =====================================================
 
 document.addEventListener("DOMContentLoaded", () => {
 
@@ -188,11 +173,6 @@ function openManagerSection(sectionId) {
         loadPayroll();
     }
 }
-
-
-// =====================================================
-// EMPLOYEE MANAGEMENT - HR MANAGER
-// =====================================================
 
 async function loadEmployees() {
 
@@ -357,11 +337,6 @@ function clearEmployeeForm() {
     }
 }
 
-
-// =====================================================
-// ATTENDANCE MANAGEMENT - HR MANAGER
-// =====================================================
-
 async function loadAttendance() {
 
     if (!$("managerAttendanceTable")) return;
@@ -432,11 +407,6 @@ async function saveManagerAttendance(event) {
         showManagerMessage(error.message, "error");
     }
 }
-
-
-// =====================================================
-// LEAVE MANAGEMENT - HR MANAGER
-// =====================================================
 
 async function loadLeaves() {
 
@@ -525,11 +495,6 @@ async function updateLeaveStatus(id, status) {
         showManagerMessage(error.message, "error");
     }
 }
-
-
-// =====================================================
-// PAYROLL MANAGEMENT - PAYROLL MANAGER
-// =====================================================
 
 async function loadPayroll() {
 
