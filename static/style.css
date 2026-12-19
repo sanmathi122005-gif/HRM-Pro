@@ -24,8 +24,6 @@ button {
     min-height: 100vh;
 }
 
-/* SIDEBAR */
-
 .sidebar {
     width: 255px;
     min-width: 255px;
@@ -168,8 +166,6 @@ button {
     margin-top: 4px;
 }
 
-/* MAIN CONTENT */
-
 .main-content {
     flex: 1;
     min-width: 0;
@@ -236,8 +232,6 @@ button {
     font-weight: bold;
 }
 
-/* ADMIN LOGOUT BUTTON */
-
 .admin-logout-form {
     display: inline-block;
     padding: 0 !important;
@@ -262,8 +256,6 @@ button {
     transform: translateY(-1px);
 }
 
-/* PAGE SECTIONS */
-
 .page-section {
     display: none;
 }
@@ -271,8 +263,6 @@ button {
 .page-section.active-section {
     display: block;
 }
-
-/* MESSAGE */
 
 .toast {
     display: none;
@@ -299,8 +289,6 @@ button {
 .toast.hidden {
     display: none;
 }
-
-/* WELCOME BANNER */
 
 .welcome-banner {
     background: linear-gradient(120deg, #3730a3, #6366f1);
@@ -338,8 +326,6 @@ button {
     font-size: 23px;
     font-weight: bold;
 }
-
-/* STATISTICS */
 
 .stats-grid {
     display: grid;
@@ -412,8 +398,6 @@ button {
     font-size: 12px;
 }
 
-/* CONTENT CARDS */
-
 .content-card {
     background: #fff;
     border-radius: 12px;
@@ -443,8 +427,6 @@ button {
     line-height: 1.5;
 }
 
-/* QUICK ACTIONS */
-
 .quick-grid {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
@@ -469,8 +451,6 @@ button {
     color: #fff;
     transform: translateY(-2px);
 }
-
-/* FORMS */
 
 .form-grid {
     display: grid;
@@ -564,8 +544,6 @@ button {
     background: #cbd5e1;
 }
 
-/* SEARCH */
-
 .search-box {
     width: 250px;
     max-width: 100%;
@@ -575,8 +553,6 @@ button {
     border-radius: 7px;
     outline: none;
 }
-
-/* TABLES */
 
 .table-wrapper {
     width: 100%;
@@ -628,8 +604,6 @@ td button {
     padding: 24px;
 }
 
-/* STATUS LABELS */
-
 .status,
 .badge {
     display: inline-block;
@@ -657,8 +631,6 @@ td button {
     color: #92400e;
 }
 
-/* TABLE ACTION BUTTONS */
-
 .edit-btn,
 .delete-btn,
 .approve-btn,
@@ -679,8 +651,6 @@ td button {
 .delete-btn:hover, .reject-btn:hover { background: #b91c1c; }
 .approve-btn:hover { background: #15803d; }
 
-/* SALARY NOTE */
-
 .salary-note {
     margin-top: 20px;
     padding: 14px 16px;
@@ -690,8 +660,6 @@ td button {
     line-height: 1.6;
     font-size: 13px;
 }
-
-/* REPORTS */
 
 .report-card {
     text-align: center;
@@ -741,16 +709,12 @@ td button {
     margin-top: 15px;
 }
 
-/* FOOTER */
-
 .footer {
     text-align: center;
     padding: 18px 0;
     color: #94a3b8;
     font-size: 12px;
 }
-
-/* RESPONSIVE */
 
 @media (max-width: 1200px) {
     .stats-grid {
@@ -842,12 +806,6 @@ td button {
         display: none;
     }
 }
-
-
-
-/* =====================================
-   HR AND PAYROLL MANAGER REPORTS
-===================================== */
 
 .manager-report-welcome {
     background: #ffffff;
@@ -978,8 +936,6 @@ td button {
         margin-left: 57px;
     }
 }
-
-/* EMPLOYEE DIRECTORY PAGINATION */
 
 .employee-pagination {
     display: flex;
