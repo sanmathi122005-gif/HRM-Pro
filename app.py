@@ -26,8 +26,6 @@ from reportlab.platypus import (
 from reportlab.lib.styles import getSampleStyleSheet, ParagraphStyle
 from reportlab.lib.units import mm
 
-
-
 app = Flask(__name__)
 
 app.secret_key = os.environ.get(
@@ -96,7 +94,6 @@ def init_db():
             )
         """)
 
-        # Add employee active status if it does not exist
         employee_columns = [
             column["name"]
             for column in conn.execute(
@@ -250,8 +247,6 @@ def employee_required(view_function):
         return view_function(*args, **kwargs)
 
     return wrapper
-
-
 
 def any_login_required(view_function):
 
@@ -536,7 +531,6 @@ def employee_register():
         error=error
     )
 
-
 @app.route("/employee/login", methods=["GET", "POST"])
 def employee_login():
 
@@ -589,8 +583,6 @@ def employee_login():
         "employee_login.html",
         error=error
     )
-
-
 
 @app.route("/manager/login", methods=["GET", "POST"])
 def manager_login():
@@ -645,12 +637,6 @@ def manager_login():
         error=error
     )
 
-
-
-# -----------------------------------------------------
-# HR MANAGER LOGIN
-# -----------------------------------------------------
-
 @app.route("/hr/login", methods=["GET", "POST"])
 def hr_login():
 
@@ -697,11 +683,6 @@ def hr_login():
 
     return render_template("hr_login.html", error=error)
 
-
-# -----------------------------------------------------
-# PAYROLL MANAGER LOGIN
-# -----------------------------------------------------
-
 @app.route("/payroll/login", methods=["GET", "POST"])
 def payroll_login():
 
@@ -747,12 +728,6 @@ def payroll_login():
         error = "Invalid Payroll Manager email or password."
 
     return render_template("payroll_login.html", error=error)
-
-
-
-# -----------------------------------------------------
-# HR MANAGER REGISTRATION
-# -----------------------------------------------------
 
 @app.route("/hr/register", methods=["GET", "POST"])
 def hr_register():
@@ -810,12 +785,6 @@ def hr_register():
 
     return render_template("hr_register.html", error=error)
 
-
-
-# -----------------------------------------------------
-# PAYROLL MANAGER REGISTRATION
-# -----------------------------------------------------
-
 @app.route("/payroll/register", methods=["GET", "POST"])
 def payroll_register():
 
@@ -872,23 +841,18 @@ def payroll_register():
 
     return render_template("payroll_register.html", error=error)
 
-
 @app.route("/manager/register")
 @admin_required
 def manager_register():
-
     return render_template("manager_register.html")
-
 @app.route("/manager")
 @manager_required
 def manager_dashboard():
-
     return render_template(
         "manager_dashboard.html",
         role=session.get("role"),
         manager_name=session.get("manager_name")
     )
-
 
 @app.route("/api/managers", methods=["GET", "POST"])
 @admin_required
@@ -897,7 +861,6 @@ def manage_managers():
     conn = get_db()
 
     try:
-        # Display all manager accounts
         if request.method == "GET":
 
             managers = conn.execute("""
@@ -909,8 +872,7 @@ def manage_managers():
             return jsonify([
                 dict(manager) for manager in managers
             ])
-
-        # Create a new manager account
+            
         data = request.get_json(silent=True) or {}
 
         name = data.get("name", "").strip()
@@ -960,7 +922,6 @@ def manage_managers():
     finally:
         conn.close()
 
-
 @app.route("/api/managers/<int:manager_id>", methods=["DELETE"])
 @admin_required
 def delete_manager(manager_id):
@@ -992,7 +953,6 @@ def delete_manager(manager_id):
     finally:
         conn.close()
 
-
 @app.route("/logout", methods=["POST"])
 @any_login_required
 def logout():
@@ -1001,21 +961,17 @@ def logout():
 
     return redirect(url_for("portal"))
 
-
 @app.route("/admin")
 @admin_required
 def admin_dashboard():
 
     return render_template("index.html")
 
-
 @app.route("/employee")
 @employee_required
 def employee_dashboard():
 
     return render_template("employee_dashboard.html")
-
-
 
 @app.route("/api/employees", methods=["GET", "POST"])
 @any_login_required
@@ -1111,8 +1067,6 @@ def employees():
     finally:
         conn.close()
 
-
-
 @app.route(
     "/api/employees/<int:employee_id>",
     methods=["PUT", "DELETE"]
@@ -1176,8 +1130,7 @@ def employee_detail(employee_id):
                     data.get("joining_date"),
                     employee_id
                 ))
-
-                # Save salary changes in the audit log
+                
                 if old_salary != salary:
 
                     if role == "admin":
@@ -1215,7 +1168,6 @@ def employee_detail(employee_id):
                     "error": "Invalid employee details. Please check the submitted information."
                 }), 400
 
-        # DEACTIVATE employee section
         if role != "admin":
             return jsonify({
                 "error": "Only Admin can deactivate employees."
@@ -1324,8 +1276,6 @@ def attendance():
 
     finally:
         conn.close()
-
-
 
 @app.route("/api/leaves", methods=["GET", "POST"])
 @any_login_required
@@ -1466,8 +1416,6 @@ def update_leave(leave_id):
     finally:
         conn.close()
 
-
-
 @app.route("/api/leaves/<int:leave_id>", methods=["DELETE"])
 @any_login_required
 def cancel_employee_leave(leave_id):
@@ -1501,7 +1449,6 @@ def cancel_employee_leave(leave_id):
 
     finally:
         conn.close()
-
 
 @app.route("/api/payroll", methods=["GET", "POST"])
 @any_login_required
@@ -1596,7 +1543,6 @@ def payroll():
 
     finally:
         conn.close()
-
 
 @app.route("/api/payroll/<int:payroll_id>", methods=["PUT"])
 @any_login_required
@@ -1702,7 +1648,6 @@ def dashboard():
     finally:
         conn.close()
 
-
 @app.route("/api/employee/me")
 @employee_required
 def employee_me():
@@ -1736,7 +1681,6 @@ def employee_me():
     finally:
         conn.close()
 
-
 @app.route("/api/employee/attendance")
 @employee_required
 def employee_attendance():
@@ -1757,7 +1701,6 @@ def employee_attendance():
 
     finally:
         conn.close()
-
 
 @app.route("/api/employee/payroll")
 @employee_required
@@ -1786,7 +1729,6 @@ def employee_payroll():
 
     finally:
         conn.close()
-
 
 def generate_payslip_pdf(payroll_id, employee_id=None):
 
@@ -1937,7 +1879,6 @@ def generate_payslip_pdf(payroll_id, employee_id=None):
         mimetype="application/pdf"
     )
 
-
 @app.route("/employee/payslip/<int:payroll_id>")
 @employee_required
 def employee_payslip(payroll_id):
@@ -1954,7 +1895,6 @@ def employee_payslip(payroll_id):
 
     return result
 
-
 @app.route("/admin/payslip/<int:payroll_id>")
 @admin_required
 def admin_payslip(payroll_id):
@@ -1968,7 +1908,6 @@ def admin_payslip(payroll_id):
 
     return result
 
-
 @app.route("/manager/payslip/<int:payroll_id>")
 @payroll_access_required
 def manager_payslip(payroll_id):
@@ -1981,8 +1920,6 @@ def manager_payslip(payroll_id):
         }), 404
 
     return result
-
-
 
 def generate_pdf_report(report_type):
 
@@ -2140,8 +2077,6 @@ def generate_pdf_report(report_type):
         mimetype="application/pdf"
     )
 
-
-
 @app.route("/reports/<report_type>")
 @any_login_required
 def download_report(report_type):
@@ -2165,7 +2100,6 @@ def download_report(report_type):
         return jsonify({"error": "Report not found."}), 404
 
     return result
-
 
 @app.route("/api/change-password", methods=["POST"])
 @any_login_required
@@ -2270,7 +2204,6 @@ def change_password():
     finally:
         conn.close()
 
-
 @app.route("/health")
 def health():
     return jsonify({
@@ -2278,7 +2211,6 @@ def health():
         "version": "2026.12.16",
         "status": "running"
     })
-
 
 if __name__ == "__main__":
 
