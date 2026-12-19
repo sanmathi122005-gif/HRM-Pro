@@ -621,11 +621,6 @@ function clearPayrollForm() {
     if ($("mDeduction")) $("mDeduction").value = 0;
 }
 
-
-// =====================================================
-// CHANGE PASSWORD - BOTH MANAGER ROLES
-// =====================================================
-
 async function changeManagerPassword(event) {
 
     event.preventDefault();
