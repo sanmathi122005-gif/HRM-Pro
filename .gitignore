@@ -1,23 +1,17 @@
-# Python cache files
 __pycache__/
 *.py[cod]
 
-# Virtual environments
 venv/
 .venv/
 
-# Environment and secret files
 .env
 .env.*
 
-# Database files
 *.db
 *.sqlite
 *.sqlite3
 
-# Backup files
 *.bak
 *backup*/
 
-# IDE files
 .vscode/
