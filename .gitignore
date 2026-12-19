@@ -1,5 +1,4 @@
-
-# Python files
+# Python cache files
 __pycache__/
 *.py[cod]
 
@@ -9,17 +8,16 @@ venv/
 
 # Environment and secret files
 .env
+.env.*
+
+# Database files
+*.db
+*.sqlite
+*.sqlite3
 
 # Backup files
 *.bak
 *backup*/
 
-
-
-__pycache__/
-*.pyc
-.venv/
-venv/
-.env
-database.db
-*.db
+# IDE files
+.vscode/
